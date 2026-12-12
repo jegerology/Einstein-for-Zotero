@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {connectorPreflight as p} from './connector-preflight.mjs';
+const d=(kind='einstein',operations=['exchange.preview'])=>({schema:1,kind,health:'ready',operations});
+test('missing provider does not block core',()=>assert.deepEqual(p('einstein',null),{state:'offline',candidates:[],authorized:[]}));
+test('discovery never grants authority',()=>assert.deepEqual(p('einstein',d('einstein',['models.infer','exchange.preview'])),{state:'candidate-only',candidates:['exchange.preview','models.infer'],authorized:[]}));
+test('wrong schema or identity fails closed',()=>{assert.equal(p('workspace',d()).state,'incompatible');assert.equal(p('einstein',{...d(),schema:2}).state,'incompatible')});
+test('unknown and duplicate operations rejected',()=>{for(const o of [['shell.exec'],['exchange.preview','exchange.preview']])assert.equal(p('einstein',d('einstein',o)).state,'incompatible')});
+test('service-specific operation boundaries',()=>{assert.equal(p('model',d('model',['workspace.associate'])).state,'incompatible');assert.equal(p('workspace',d('workspace',['models.infer'])).state,'incompatible')});
+test('degraded and offline services have no candidates',()=>{for(const health of ['degraded','offline'])assert.deepEqual(p('einstein',{...d(),health}).candidates,[])});
+test('reject extra fields and preserve input independence',()=>{assert.equal(p('einstein',{...d(),token:'synthetic'}).state,'incompatible');const x=d();const r=p('einstein',x);r.candidates.length=0;assert.equal(x.operations.length,1)});
+test('sparse operation list rejected',()=>assert.equal(p('einstein',d('einstein',Array(1))).state,'incompatible'));
