@@ -28,7 +28,7 @@ async function runSmoke(){
   await IOUtils.writeUTF8(out+'.stage','candidate-installing\n');
   try{await candidate.install();}catch(e){throw Error('Install failed: '+String(e)+'; AddonManager error='+String(candidate.error)+'; state='+String(candidate.state));}
   let installed=await AddonManager.getAddonByID(id);
-  check(installed?.version==="0.0.7","exact XPI installed");
+  check(installed?.version==="0.0.8","exact XPI installed");
   if(!installed.isActive)await installed.enable();
   async function waitFor(predicate){
    for(let i=0;i<100;i++){
@@ -47,7 +47,7 @@ async function runSmoke(){
   if(!await waitFor(()=>!!form()?.elements?.namedItem("detect"))){
    const root=win.document.querySelector("#efz-dev-settings-root");
    const pane=win.Zotero_Preferences?.panes?.get(paneId);
-   throw Error("native form missing; pane="+Boolean(pane)+"; loaded="+Boolean(pane?.loaded)+"; root="+Boolean(root)+"; state="+(root?.getAttribute("data-efz-state")||"none")+"; scope="+Boolean(pane?.scope));
+   throw Error("native form missing; pane="+Boolean(pane)+"; loaded="+Boolean(pane?.loaded)+"; root="+Boolean(root)+"; state="+(root?.getAttribute("data-efz-state")||"none")+"; scope="+Boolean(pane?.scope)+"; panel-stage="+(root?.getAttribute("data-efz-panel-stage")||"none")+"; error-type="+(root?.getAttribute("data-efz-error-type")||"none"));
   }
   check(true,"native expanded settings form mounted");
   const field=form().elements.namedItem("detect");
