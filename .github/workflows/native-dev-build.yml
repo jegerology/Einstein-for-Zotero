@@ -2,11 +2,11 @@ name: Development shell build (isolated)
 on:
   push:
     branches:
-      - integration/z6-research-metadata
+      - integration/z2-real-reader-acceptance
 permissions:
   contents: read
 concurrency:
-  group: efz-research-metadata
+  group: efz-reader-regression
   cancel-in-progress: true
 jobs:
   regression:
