@@ -15,7 +15,7 @@ export function createReaderPreview(host,allowed,locale="en"){
   const p=panels.get(reader);if(!p)return true;
   // Invalidate even if DOM removal fails; retain only for cleanup retry.
   p.valid=false;p.text=null;
-  try{p.button.removeEventListener("click",p.click);p.root.remove();panels.delete(reader);return true;}catch{return false;}
+  try{p.preview.textContent='';p.preview.hidden=true;p.button.removeEventListener("click",p.click);p.root.remove();panels.delete(reader);return true;}catch{return false;}
  }
  function onRender(event,token){
   try{
@@ -30,7 +30,7 @@ export function createReaderPreview(host,allowed,locale="en"){
    button.setAttribute("aria-expanded","false");
    preview.hidden=true;preview.style.whiteSpace="pre-wrap";preview.style.overflowWrap="anywhere";preview.style.maxHeight="160px";preview.style.overflow="auto";
    root.append(button,preview);
-   const p={root,button,text,valid:true,click:null};
+   const p={root,button,preview,text,valid:true,click:null};
    p.click=e=>{try{
     if(!p.valid||active!==token||phase!=="running"||e?.isTrusted!==true||!root.isConnected)return;
     if(!enabled()){remove(reader);return;}
