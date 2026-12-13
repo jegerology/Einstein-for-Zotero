@@ -13,7 +13,7 @@ export function mountSettingsPanel(root, initial, save, reload) {
 .efz-settings select,.efz-settings input,.efz-settings button{font:inherit;max-width:100%}.efz-settings button{padding:6px 14px;border-radius:5px;cursor:pointer}
 .efz-settings :focus-visible{outline:2px solid Highlight;outline-offset:3px}.efz-settings footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.efz-settings output{display:block;min-height:1.5em;margin-top:12px}
 @media(max-width:400px){.efz-settings{padding:10px}.efz-settings label{align-items:flex-start}}
-</style><h2>Einstein for Zotero</h2><p>设置预览 · 独立运行，生态连接可选</p>
+</style><h2>Einstein for Zotero</h2><p>设置预览 · 独立运行，生态连接可选（连接与检索功能尚待原生接入）</p>
 <form><fieldset><legend>外观与布局</legend>
 <label>主题<select name="theme"><option value="host">跟随 Zotero</option><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
 <label>侧栏位置<select name="dock"><option value="left">左侧</option><option value="right">右侧</option></select></label>
@@ -22,11 +22,21 @@ export function mountSettingsPanel(root, initial, save, reload) {
 <label>离线翻译器<input name="mt" type="checkbox"/></label><label>本地 LLM<input name="ai" type="checkbox"/></label>
 <label>Einstein<input name="einstein" type="checkbox"/></label><label>WJ<input name="workspace" type="checkbox"/></label>
 <label>仅本地模式<input name="local" type="checkbox"/></label>
+<label>自动检测本地服务<input name="detect" type="checkbox"/></label>
+<label>自动重连已授权服务<input name="reconnect" type="checkbox"/></label>
+<label>启用翻译模块<input name="translationModule" type="checkbox"/></label>
 <label>划线翻译<select name="selection"><option value="off">关闭</option><option value="manual">手动</option><option value="automatic">自动</option></select></label>
+</fieldset><fieldset><legend>科研探索</legend><p>书目元数据检索不需要 LLM。网络请求仍需独立授权；仅本地模式下不会发起在线检索。</p>
+<label>启用科研探索<input name="explorerModule" type="checkbox"/></label>
+<label>检索模式<select name="explorerMode"><option value="off">关闭</option><option value="manual">手动</option><option value="on-open">打开时（待接入）</option></select></label>
+<label>Crossref<input name="crossref" type="checkbox"/></label>
+<label>OpenAlex（待接入）<input name="openalex" type="checkbox"/></label>
+<label>PubMed（待接入）<input name="pubmed" type="checkbox"/></label>
+<label>ORCID（待接入）<input name="orcid" type="checkbox"/></label>
 </fieldset><footer><button type="submit">保存</button><button type="button" name="cancel">取消修改</button><button type="button" name="reload" hidden="hidden">重新加载</button></footer><output role="status" aria-live="polite"></output></form>`;
   const form = panel.querySelector('form'), out = form.querySelector('output');
   const field = name => form.elements.namedItem(name);
-  const bindings = {theme:['base','appearance','theme'],dock:['extension','display','panelDock'],font:['base','appearance','fontPercent'],mt:['extension','connections','mt'],ai:['base','modules','ai'],einstein:['base','modules','einstein'],workspace:['base','modules','workspace'],local:['extension','connections','localOnly'],selection:['base','translation','selectionMode']};
+  const bindings = {theme:['base','appearance','theme'],dock:['extension','display','panelDock'],font:['base','appearance','fontPercent'],mt:['extension','connections','mt'],ai:['base','modules','ai'],einstein:['base','modules','einstein'],workspace:['base','modules','workspace'],local:['extension','connections','localOnly'],selection:['base','translation','selectionMode'],detect:['extension','connections','autoDetectLocal'],reconnect:['extension','connections','autoReconnect'],translationModule:['base','modules','translation'],explorerModule:['base','modules','explorer'],explorerMode:['base','explorer','mode'],crossref:['base','explorer','sourceCrossref'],openalex:['base','explorer','sourceOpenAlex'],pubmed:['base','explorer','sourcePubmed'],orcid:['base','explorer','sourceOrcid']};
   const render = () => {for (const [name,path] of Object.entries(bindings)) {const el=field(name), value=path.reduce((v,k)=>v[k],draft);if(el.type==='checkbox')el.checked=value;else el.value=String(value);}};
   function changed(e) {
     const el=e.target, path=bindings[el.name];if(!path||closed)return;
