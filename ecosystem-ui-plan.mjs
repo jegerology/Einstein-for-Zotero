@@ -14,7 +14,7 @@ export function planEcosystemUI(prefs, observed) {
  if(!exact(observed,[...services,"themeCompatible","networkGrant","workspaceWriteGrant","einsteinBackupGrant","einsteinTaskGrant"])||services.some(k=>!["ready","offline","untrusted","unavailable"].includes(observed[k]))||["themeCompatible","networkGrant","workspaceWriteGrant","einsteinBackupGrant","einsteinTaskGrant"].some(k=>!bool(observed[k])))throw Error("invalid observations");
  const ready=k=>prefs.connections[k]&&observed[k]==="ready";
  // ready denotes trusted, already-authorized local service status from future adapter.
- const availability={translate:ready("mt")||ready("llm"),research:ready("llm")&&!prefs.connections.localOnly&&observed.networkGrant,notes:true,tasks:true,"send-workspace":ready("workspace")&&observed.workspaceWriteGrant,"ecosystem-status":true};
+ const availability={translate:ready("mt")||ready("llm"),research:!prefs.connections.localOnly&&observed.networkGrant,notes:true,tasks:true,"send-workspace":ready("workspace")&&observed.workspaceWriteGrant,"ecosystem-status":true};
  const linkCandidates={project:prefs.links.project&&availability["send-workspace"],knowledge:prefs.links.knowledge&&availability["send-workspace"],report:prefs.links.report&&availability["send-workspace"],task:prefs.links.task&&ready("einstein")&&observed.einsteinTaskGrant,backup:prefs.links.backup&&ready("einstein")&&observed.einsteinBackupGrant,theme:prefs.links.theme&&ready("einstein")&&observed.themeCompatible,crossNavigation:prefs.links.crossNavigation&&ready("workspace")};
  const themeSource=d.themeSource==="ecosystem"&&!linkCandidates.theme?"host":d.themeSource;
  const translationMode=availability.translate?d.popupMode:"off";
