@@ -27,7 +27,7 @@ start=source.index("async function runSmoke(){")
 code=source[start:].strip()
 # The harness body contains no // comments or template literals.
 assert "//" not in code.replace("resource://", "") and "`" not in code
-Path(sys.argv[2]).write_text("await ("+" ".join(line.strip() for line in code.splitlines())+")();",encoding="utf-8")
+Path(sys.argv[2]).write_text("void ("+" ".join(line.strip() for line in code.splitlines())+")();",encoding="utf-8")
 PY
 cat > "$root/profile/prefs.js" <<'EOF'
 user_pref("extensions.logging.enabled", true);
@@ -46,7 +46,7 @@ EOF
 uid="$(id -u)"
 gid="$(id -g)"
 # xdotool is an ephemeral test dependency only.
-command -v xdotool >/dev/null || { sudo -n apt-get update -qq; sudo -n apt-get install -y --no-install-recommends xdotool; }
+if ! command -v xdotool >/dev/null || ! command -v xclip >/dev/null; then sudo -n apt-get update -qq; sudo -n apt-get install -y --no-install-recommends xdotool xclip; fi
 cp tests/native-host-gui-driver.sh "$root/harness/driver.sh"
 sudo -n unshare --net -- bash -c '
   set -euo pipefail
