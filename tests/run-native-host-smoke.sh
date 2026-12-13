@@ -15,6 +15,23 @@ printf '%s  %s\n' 'c3b3aeb642d026d079f6294e56943ebe74546082f3700ce1d354255b31de7
 tar -xJf "$root/zotero.tar.xz" -C "$root/unpack" --no-same-owner --no-same-permissions
 zotero="$(find "$root/unpack" -maxdepth 3 -type f -name zotero -print -quit)"
 test -n "$zotero" && test -x "$zotero"
+python3 - "$(dirname "$zotero")" <<'PY'
+# Inspect only the fixed official archive's manifest validation evidence.
+import sys,zipfile
+from pathlib import Path
+for archive in Path(sys.argv[1]).glob("**/omni.ja"):
+    try:
+        with zipfile.ZipFile(archive) as z:
+            for name in z.namelist():
+                if name.endswith("/Extension.sys.mjs") or name=="Extension.sys.mjs":
+                    lines=z.read(name).decode("utf-8").splitlines()
+                    for i,line in enumerate(lines):
+                        if "applications.zotero." in line and ("provided" in line or "manifest" in line):
+                            print("Native manifest validation:",line.strip()[:300])
+    except zipfile.BadZipFile:
+        pass
+PY
+python3 -m unittest -v test_build_dev_xpi
 python3 build_dev_xpi.py --target 10 --output "$root/profile/efz-dev-10.xpi"
 # Use the normal in-app developer console, not preinstalled test add-ons.
 # The exact fixed script is typed into the GUI; no remote debugger or extension policy.
