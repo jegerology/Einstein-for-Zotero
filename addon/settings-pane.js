@@ -15,6 +15,7 @@ var EFZDevSettingsPane = (() => {
       doc.removeEventListener("load",mount,true);
     }catch(e){
       root.setAttribute("data-efz-state","mount-failed");
+      root.setAttribute("data-efz-error-type",["Error","TypeError","ReferenceError","SyntaxError","DOMException","SecurityError"].includes(e?.name)?e.name:"other");
       root.textContent="Einstein for Zotero: development settings unavailable. Existing preferences were not reset.";
       Zotero.debug("EFZ native preference mount failed: "+String(e?.name||"Error"),1);
       doc.removeEventListener("load",mount,true);
