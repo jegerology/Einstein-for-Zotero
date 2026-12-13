@@ -110,5 +110,5 @@ import json,sys
 with open(sys.argv[1],encoding='utf-8') as f: result=json.load(f)
 print(json.dumps(result,ensure_ascii=False))
 assert result["state"]=="passed", "native lifecycle test failed"
-assert len(result["steps"])==24, "incomplete native checks"
+assert len(result["steps"])==27, "incomplete native checks"
 PY
