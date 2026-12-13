@@ -1,18 +1,24 @@
-// Node-compatible test runner, not yet executed in Node.
+// Replaces legacy nativeLifecycle harness after #23. Tests actual generated bundle in one realm.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const sandbox=vm.createContext({});
-vm.runInContext(readFileSync(new URL('./addon/bootstrap.js',import.meta.url),'utf8'),sandbox);
-function checks(make){
- let n=0;
+import assert from 'node:assert/strict';
+const files=["lifecycle.mjs","host-preflight.mjs","module-registry.mjs","standalone-core.mjs"];
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const expected=files.map(name=>read(name).replace(/^import .*;\n/gm,'').replace(/^export (?=(class|function) )/gm,'')).join('\n')+'\n'+read('native-core-entry.js');
+assert.equal(read('addon/bootstrap.js'),expected);
+const context=vm.createContext({});
+vm.runInContext(expected,context);
+async function raceChecks(make){
+ const id="einstein-for-zotero@local.invalid";
  const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error("mismatch "+JSON.stringify([a,b]));};
- const fixture=(version="10.0.10")=>{let calls=[],menu;const host={version,MenuManager:{registerMenu(m){menu=m;calls.push("register");return "test-id";},unregisterMenu(id){calls.push(id);}}};return {host,calls,menu:()=>menu};};
- let f=fixture(), count=0, b=make(f.host,()=>count++);eq(b.startup(),"started");eq(b.startup(),"already-started");eq(f.calls,["register"]);f.menu().menus[0].onCommand();eq(count,1);eq(b.shutdown(),"stopped");f.menu().menus[0].onCommand();eq(count,1);eq(b.shutdown(),"stopped");eq(f.calls,["register","test-id"]);n++;
- for(const v of ["8.0","11.0","10.1","9.0-beta.1","10.0.1\n"]){f=fixture(v);b=make(f.host,()=>{});eq(b.startup(),"unsupported");eq(f.calls,[]);}n++;
- f=fixture("9.0.5");b=make(f.host,()=>{});eq(b.startup(),"started");eq(b.shutdown(),"stopped");n++;
- b=make({version:"10.0.10"},()=>{});eq(b.startup(),"unsupported");n++;
- f=fixture();f.host.MenuManager.registerMenu=()=>{throw Error("simulated");};b=make(f.host,()=>{});eq(b.startup(),"registration-failed");eq(b.status().enabled,false);n++;
- f=fixture();let fail=true;f.host.MenuManager.unregisterMenu=()=>{if(fail)throw Error("simulated");};b=make(f.host,()=>{});b.startup();eq(b.shutdown(),"cleanup-failed");eq(b.status(),{enabled:false,cleanupPending:true});eq(b.startup(),"cleanup-required");fail=false;eq(b.shutdown(),"stopped");eq(b.status().cleanupPending,false);n++;
+ let n=0,callbacks=[],shows=0,log=[],fail=false;
+ const host={version:"10.0.10",MenuManager:{registerMenu(x){callbacks.push(x.menus[0].onCommand);log.push("start");return "menu-"+callbacks.length;},unregisterMenu(x){log.push(x);if(fail)throw Error("synthetic");}}};
+ const e=make(host,()=>shows++);
+ await e.start(id);const first=callbacks[0];first();eq(shows,1);await e.stop();first();eq(shows,1);n++;
+ await e.start(id);first();eq(shows,1);callbacks[1]();eq(shows,2);await e.stop();n++;
+ const p=e.start(id),q=e.stop();eq((await p).acceptCommands,false);callbacks[2]();eq(shows,2);await q;eq(e.status().core,null);n++;
+ await e.start(id);fail=true;const old=callbacks[3];await e.stop();old();eq(shows,2);eq(e.status().core.phase,"cleanup-required");fail=false;await e.stop();await e.start(id);old();eq(shows,2);callbacks[4]();eq(shows,3);await e.stop();n++;
+ const start=e.start(id),stop=e.stop(),restart=e.start(id);eq((await start).acceptCommands,false);await stop;eq((await restart).acceptCommands,true);callbacks[5]();eq(shows,3);callbacks[6]();eq(shows,4);await e.stop();n++;
  return n;
 }
-console.log('Passed '+checks(sandbox.nativeLifecycle)+' checks');
+console.log('Passed '+await vm.runInContext('('+raceChecks.toString()+')(nativeCoreEntry)',context)+' race checks');
