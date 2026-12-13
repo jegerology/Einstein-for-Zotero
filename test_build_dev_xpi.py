@@ -23,9 +23,12 @@ class BuildTests(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(build_bytes(self.root, major))) as z:
                 self.assertEqual(set(z.namelist()), {'manifest.json', *FILES})
                 self.assertIsNone(z.testzip())
-                m = json.loads(z.read('manifest.json'))['applications']['zotero']
+                manifest = json.loads(z.read('manifest.json'))
+                self.assertEqual(manifest['version'], '0.0.8')
+                m = manifest['applications']['zotero']
                 self.assertEqual(m['strict_max_version'], major + '.0.*')
-                self.assertNotIn('update_url', m)
+                self.assertEqual(m['update_url'], 'https://einstein-for-zotero.invalid/updates.json')
+                self.assertEqual(m['id'], 'einstein-for-zotero@local.invalid')
                 for name in FILES:
                     self.assertEqual(z.read(name), (self.root / name).read_bytes())
 
