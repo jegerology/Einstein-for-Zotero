@@ -24,11 +24,13 @@ function nativeCoreEntry(host,showStatus){
   status:state
  };
 }
-var einsteinEntry;
+var einsteinEntry, einsteinSettingsEntry;
 async function startup({id}) {
+ if(id!=='einstein-for-zotero@local.invalid')return;
  if (!einsteinEntry) einsteinEntry=nativeCoreEntry(Zotero,s=>Services.prompt.alert(null,'Einstein for Zotero','Development diagnostics: '+s.phase+'; external services disabled.'));
- await einsteinEntry.start(id);
+ if (!einsteinSettingsEntry) einsteinSettingsEntry=nativeSettingsEntry(Zotero,Services.prefs,p=>createCombinedSettingsStore(createProfilePreferenceAdapter(p)),attachSettingsController,mountSettingsPanel);
+ await Promise.allSettled([einsteinEntry.start(id),einsteinSettingsEntry.start()]);
 }
-async function shutdown(){if(einsteinEntry)await einsteinEntry.stop();}
+async function shutdown(){await Promise.allSettled([einsteinSettingsEntry?.stop(),einsteinEntry?.stop()]);}
 function install(){}
 function uninstall(){}
