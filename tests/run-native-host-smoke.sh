@@ -33,6 +33,7 @@ for archive in Path(sys.argv[1]).glob("**/omni.ja"):
 PY
 python3 -m unittest -v test_build_dev_xpi
 python3 build_dev_xpi.py --target 10 --output "$root/profile/efz-dev-10.xpi"
+python3 tests/make-synthetic-pdf.py "$root/profile/efz-synthetic.pdf"
 # Use the normal in-app developer console, not preinstalled test add-ons.
 # The exact fixed script is typed into the GUI; no remote debugger or extension policy.
 cp tests/native-host-smoke-bootstrap.js "$root/harness/bootstrap.js"
@@ -109,5 +110,5 @@ import json,sys
 with open(sys.argv[1],encoding='utf-8') as f: result=json.load(f)
 print(json.dumps(result,ensure_ascii=False))
 assert result["state"]=="passed", "native lifecycle test failed"
-assert len(result["steps"])==12, "incomplete native checks"
+assert len(result["steps"])==27, "incomplete native checks"
 PY
