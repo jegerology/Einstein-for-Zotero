@@ -12,7 +12,7 @@ function readerChecks(make){
  let f=fixture(),e=make(f.host,f.allowed);eq(e.start().phase,"running");e.start();eq(f.counts(),[1,0]);n++;
  let r=f.fire("<img src=x>");eq(r.children[1].textContent,"");r.children[0].click(false);eq(r.children[1].hidden,true);r.children[0].click();eq(r.children[1].textContent,"<img src=x>");eq(r.children[0].attrs["aria-expanded"],"true");r.children[0].click();eq(r.children[1].textContent,"");n++;
  for(const t of [""," ","x".repeat(4097),"中".repeat(1366),"\ud800",null])eq(f.fire(t),undefined);eq(f.fire("text",{type:"epub"}),undefined);n++;
- const reader={type:"pdf"};r=f.fire("old",reader);const late=r.children[0].listener;const next=f.fire("new",reader);eq(r.isConnected,false);late({isTrusted:true});eq(r.children[1].textContent,"");next.children[0].click();eq(next.children[1].textContent,"new");n++;
+ const reader={type:"pdf"};r=f.fire("old",reader);const late=r.children[0].listener;const next=f.fire("new",reader);eq(r.isConnected,false);eq(r.children[1].textContent,"");late({isTrusted:true});eq(r.children[1].textContent,"");next.children[0].click();eq(next.children[1].textContent,"new");n++;
  f.allow(false);eq(f.fire("text"),undefined);next.children[0].click();eq(next.isConnected,false);f.allow(true);n++;
  const old=f.old[0];e.stop();eq(e.status().visibleCandidates,0);eq(f.counts(),[1,1]);e.start();eq(f.fire("stale",{type:"pdf"},old),undefined);n++;
  e.stop();f=fixture();e=make(f.host,f.allowed);e.start();for(let i=0;i<8;i++)eq(!!f.fire(),true);eq(f.fire(),undefined);eq(e.status().visibleCandidates,8);e.stop();n++;
