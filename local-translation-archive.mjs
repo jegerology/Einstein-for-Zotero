@@ -38,6 +38,21 @@ function validateSnapshot(s,taskId,scope){
  if(completed!==s.completed||held!==s.held||completed+held!==s.processed||preserved!==s.preserved||s.total!==s.rows.length-preserved||s.phase==='completed'&&(s.completed!==s.total||s.held!==0))throw Error('progress mismatch');
  return s;
 }
+// Existing task identity and source plan cannot be rebound by a checkpoint.
+function validateSuccessor(previous,kind,snapshot){
+ if(kind==='dispatch-intent'&&(snapshot.busy||!['ready','running'].includes(snapshot.phase)))throw Error('invalid dispatch intent');
+ if(!previous)return;
+ const old=previous.snapshot;
+ if(['completed','failed','cancelled','unknown-outcome'].includes(old.phase)&&previous.kind==='checkpoint')throw Error('terminal archive is immutable');
+ if(previous.kind==='dispatch-intent'&&kind==='dispatch-intent')throw Error('unreconciled dispatch intent');
+ if(old.sourceRevision!==snapshot.sourceRevision||old.source!==snapshot.source||old.target!==snapshot.target||JSON.stringify(old.provider)!==JSON.stringify(snapshot.provider)||old.rows.length!==snapshot.rows.length||old.journal.length>snapshot.journal.length)throw Error('task identity mismatch');
+ for(let i=0;i<old.journal.length;i++)if(JSON.stringify(old.journal[i])!==JSON.stringify(snapshot.journal[i]))throw Error('journal prefix changed');
+ for(let i=0;i<old.rows.length;i++){
+  const a=old.rows[i],b=snapshot.rows[i];
+  for(const k of ['blockId','pageIndex','kind','start','end','original'])if(a[k]!==b[k])throw Error('source plan changed');
+  if(a.state==='preserved'&&b.state!=='preserved'||a.state==='translated'&&(b.state!=='translated'||a.translation!==b.translation)||a.state==='held-review'&&(!['held-review','translated'].includes(b.state)||a.translation!==b.translation))throw Error('completed result changed');
+ }
+}
 export function createLocalTranslationArchive({root,taskId,scope,explicit=false,maxBytes=268435456,maxRecords=4096}={}){
  if(explicit!==true||typeof root!=='string'||!path.isAbsolute(root)||!token(taskId)||!token(scope)||!integer(maxBytes)||maxBytes<1024||maxBytes>1073741824||!integer(maxRecords)||maxRecords<1||maxRecords>10000)throw Error('invalid archive enrollment');
  const real=fs.realpathSync(root);
@@ -61,6 +76,7 @@ export function createLocalTranslationArchive({root,taskId,scope,explicit=false,
    if(!exact(e,['schema','taskId','scope','revision','previous','kind','snapshot','digest'])||e.schema!==1||e.taskId!==taskId||e.scope!==scope||e.revision!==revision||e.previous!==previous||!['checkpoint','dispatch-intent'].includes(e.kind)||!hex(e.digest))throw Error('invalid archive record');
    const {digest,...payload}=e;if(sha(JSON.stringify(payload))!==digest||JSON.stringify(e)+'\n'!==raw)throw Error('archive integrity mismatch');
    validateSnapshot(e.snapshot,taskId,scope);
+   validateSuccessor(last,e.kind,e.snapshot);
    previous=digest;last=e;
   }
   return {revision,previous,total,last};
@@ -76,7 +92,7 @@ export function createLocalTranslationArchive({root,taskId,scope,explicit=false,
    validateSnapshot(snapshot,taskId,scope);
    const s=scan();if(s.revision!==expectedRevision)return {state:'conflict',revision:s.revision};
    if(s.revision>=maxRecords)return {state:'full',revision:s.revision};
-   if(s.last&&s.last.snapshot.sourceRevision!==snapshot.sourceRevision)throw Error('source revision mismatch');
+   validateSuccessor(s.last,kind,snapshot);
    const payload={schema:1,taskId,scope,revision:s.revision+1,previous:s.previous,kind,snapshot};
    const record={...payload,digest:sha(JSON.stringify(payload))};const raw=JSON.stringify(record)+'\n';
    if(Buffer.byteLength(raw)>67108864||s.total+Buffer.byteLength(raw)>maxBytes)return {state:'full',revision:s.revision};
