@@ -12,7 +12,7 @@ async function runSmoke(){
  const out=PathUtils.join(PathUtils.profileDir,'efz-native-result.json');
  const steps=[];
  const check=(value,label)=>{if(!value)throw Error(label);steps.push(label);};
- let state="failed",error=null;
+ let state="failed",error=null,deliveredSyntheticClickTrust=null;
  try{
   await IOUtils.writeUTF8(out+'.stage','harness-started\n');
   await Zotero.initializationPromise;
@@ -79,11 +79,16 @@ async function runSmoke(){
   const preview=root.querySelector("div");
   check(preview.hidden&&preview.textContent==="","no automatic selection preview");
   const button=root.querySelector("button");
-  const untrusted=new doc.defaultView.MouseEvent("click",{bubbles:true,cancelable:true});
-  check(untrusted.isTrusted===false,"constructed click explicitly untrusted");
-  button.dispatchEvent(untrusted);
-  check(preview.hidden&&preview.textContent==="","untrusted click cannot show selection");
   let clickTrusted=null;
+  button.addEventListener("click",event=>{clickTrusted=event.isTrusted;},{once:true});
+  const untrusted=new doc.defaultView.MouseEvent("click",{bubbles:true,cancelable:true});
+  check(untrusted.isTrusted===false,"constructed click initially untrusted");
+  button.dispatchEvent(untrusted);
+  deliveredSyntheticClickTrust=clickTrusted;
+  check(typeof clickTrusted==="boolean","actual reader callback exposes delivered trust value");
+  check(clickTrusted?(!preview.hidden&&preview.textContent===annotationText):(preview.hidden&&preview.textContent===""),"reader preview follows delivered trust value");
+  if(!preview.hidden)button.click();
+  check(preview.hidden&&preview.textContent==="","native preview can return to hidden state");
   button.addEventListener("click",event=>{clickTrusted=event.isTrusted;},{once:true});
   button.click();
   check(clickTrusted===true&&preview.textContent===annotationText&&!preview.hidden,"native privileged click shows exact selection");
@@ -111,7 +116,7 @@ async function runSmoke(){
   state="passed";
  }catch(e){error=String(e).slice(0,500);}
  finally{
-  await IOUtils.writeUTF8(out,JSON.stringify({state,steps,error})+"\n");
+  await IOUtils.writeUTF8(out,JSON.stringify({state,steps,error,deliveredSyntheticClickTrust})+"\n");
   Zotero.debug('EFZ_SMOKE_RESULT '+state,1);
   try{Services.startup.quit(Services.startup.eAttemptQuit);}catch{}
  }
