@@ -2,6 +2,7 @@
 // Append-only snapshots; no automatic deletion, overwrite or replay of execution.
 import fs from 'node:fs';
 import path from 'node:path';
+import {TextDecoder} from 'node:util';
 import {createHash,randomBytes} from 'node:crypto';
 import {replayTaskJournal} from './task-journal.mjs';
 const token=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,80}(?![\s\S])/.test(v);
@@ -64,7 +65,7 @@ export function createLocalTranslationArchive({root,taskId,scope,explicit=false,
  const checkDir=()=>{const s=fs.lstatSync(dir);if(!s.isDirectory()||s.isSymbolicLink()||fs.realpathSync(dir)!==dir||process.platform!=='win32'&&(s.mode&0o077)!==0)throw Error('unsafe archive directory');};
  checkDir();
  const filename=revision=>String(revision).padStart(8,'0')+'.json';
- const readFile=file=>{const st=fs.lstatSync(file);if(!st.isFile()||st.isSymbolicLink()||st.size>67108864)throw Error('unsafe archive record');const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0));try{const stat=fs.fstatSync(fd);if(stat.size!==st.size||stat.ino!==st.ino||stat.dev!==st.dev)throw Error('record changed');const buf=fs.readFileSync(fd);if(buf.length!==st.size)throw Error('record changed');return buf.toString('utf8');}finally{fs.closeSync(fd);}};
+ const readFile=file=>{const st=fs.lstatSync(file);if(!st.isFile()||st.isSymbolicLink()||st.size>67108864)throw Error('unsafe archive record');const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0));try{const stat=fs.fstatSync(fd);if(stat.size!==st.size||stat.ino!==st.ino||stat.dev!==st.dev)throw Error('record changed');const buf=fs.readFileSync(fd);if(buf.length!==st.size)throw Error('record changed');return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(buf);}finally{fs.closeSync(fd);}};
  function scan(){
   checkDir();const names=fs.readdirSync(dir).filter(n=>/^[0-9]{8}\.json$/.test(n)).sort();
   if(names.length>maxRecords)throw Error('record limit');
