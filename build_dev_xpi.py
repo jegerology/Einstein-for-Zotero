@@ -18,10 +18,11 @@ def build_bytes(root, major):
         raise ValueError('invalid addon directory')
     manifest = {'manifest_version': 2,
                 'name': 'Einstein for Zotero (DEVELOPMENT ONLY)',
-                'version': '0.0.3',
+                'version': '0.0.5',
                 'description': 'Experimental menu, settings and reader preview shell; isolated test profile only.',
                 'applications': {'zotero': {
                     'id': 'einstein-for-zotero@local.invalid',
+                    'update_url': 'https://einstein-for-zotero.invalid/updates.json',
                     'strict_min_version': major + '.0',
                     'strict_max_version': major + '.0.*'}}}
     entries = {'manifest.json': (json.dumps(manifest, sort_keys=True,
