@@ -21,7 +21,7 @@ export function createTranslationJob(options) {
    rows.push(row);if(state==="pending")work.push(row);
   }
  }
- let events=[],lastAt=-1,phase="ready",index=0,busy=false,started=false,stop=null,resultBytes=0;
+ let events=[],lastAt=-1,phase="ready",index=0,busy=false,started=false,stop=null,resultBytes=0,heldCount=0;
  const bytes=s=>{let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<=127?1:c<=2047?2:c<=65535?3:4;}return n;};
  function record(state){
   const t=now();if(!Number.isSafeInteger(t)||t<0||t<lastAt)throw Error("invalid journal clock");
@@ -33,7 +33,7 @@ export function createTranslationJob(options) {
  function finish(state){record(state);phase=state;}
  const meta=()=>({taskId:id,scope,sourceRevision,provider:{...provider},source,target,glossaryRevision,templateRevision});
  const approved=()=>{try{return authorize(meta())===true;}catch{return false;}};
- const status=()=>({phase,busy,completed:index,total:work.length,preserved:rows.length-work.length,provider:{...provider},historyPersisted:false});
+ const status=()=>({phase,busy,completed:index-heldCount,held:heldCount,processed:index,total:work.length,preserved:rows.length-work.length,provider:{...provider},historyPersisted:false});
  function cacheKey(row){
   const hash=v=>{const h=digest(v);if(typeof h!=="string"||!/^[a-f0-9]{64}(?![\s\S])/.test(h))throw Error("invalid digest");return h;};
   return {scope,sourceDigest:hash(row.original),contextDigest:hash(JSON.stringify([sourceRevision,source,target,row.blockId,row.pageIndex,row.start,row.end])),provider:provider.id,modelRevision:provider.revision,glossaryRevision,target,templateRevision};
@@ -41,13 +41,14 @@ export function createTranslationJob(options) {
  function saveResult(row,text,held){
   if(typeof text!=="string"||!text.trim()||text.length>65536||/[\uD800-\uDFFF]/u.test(text))throw Error("invalid result");
   const n=bytes(text);if(resultBytes+n>16777216)throw Error("result budget exceeded");
-  resultBytes+=n;row.translation=text;row.state=held?"held-review":"translated";index++;
+  resultBytes+=n;row.translation=text;row.state=held?"held-review":"translated";if(held)heldCount++;index++;
  }
  return Object.freeze({
   status,
   snapshot(){return {...status(),sourceRevision,scope,source,target,rows:rows.map(x=>({...x})),journal:events.map(x=>({...x})),writeAuthorized:false};},
-  pause(){if(["ready","running"].includes(phase)){if(busy)stop="pause";else phase="paused";}return status();},
-  resume(explicit){if(explicit!==true||busy||!["paused","review-required"].includes(phase))return status();if(approved()){stop=null;phase="ready";}return status();},
+  pause(){if(["ready","running"].includes(phase)){if(busy){if(stop!=="cancel")stop="pause";}else phase="paused";}return status();},
+  resume(explicit){if(explicit!==true||busy||!["paused","review-required"].includes(phase))return status();if(!heldCount&&approved()){stop=null;phase="ready";}return status();},
+  reviewHeld(explicit){if(explicit!==true||busy||phase!=="review-required"||!heldCount||!approved())return status();for(const row of rows)if(row.state==="held-review")row.state="translated";heldCount=0;return status();},
   cancel(){if(["completed","failed","cancelled","unknown-outcome"].includes(phase))return status();if(busy){if(stop!=="cancel"){stop="cancel";record("cancel-requested");}}else finish("cancelled");return status();},
   async step(){await runStep();return status();}
  });
