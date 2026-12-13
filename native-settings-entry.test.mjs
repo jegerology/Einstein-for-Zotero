@@ -16,6 +16,7 @@ async function registrationChecks(make){
  f=fixture();e=create(f);await e.start();f.failure(true);eq((await e.stop()).phase,"cleanup-required");f.failure(false);eq((await e.stop()).phase,"idle");n++;
  f=fixture();e=create(f);f.defer(true);const start=e.start();await Promise.resolve();const stop=e.stop();rejects(()=>f.host[key].mount(root()));f.resolve();await start;eq((await stop).phase,"idle");eq(key in f.host,false);n++;
  f=fixture();e=create(f);await e.start();for(let i=0;i<8;i++)f.host[key].mount(root());rejects(()=>f.host[key].mount(root()));await e.stop();eq(f.counts(),[8,8,0]);n++;
+ f=fixture();e=create(f);await e.start();const old=f.host[key];const first=root();old.mount(first);await e.stop();await e.start();rejects(()=>old.mount(root()));eq(first.save(0,{}),{state:'conflict'});f.host[key].mount(root());await e.stop();n++;
  return n;
 }
 console.log('Passed '+await registrationChecks(nativeSettingsEntry)+' checks');
