@@ -1,8 +1,8 @@
 // Standalone DOM candidate. Host supplies validated settings and synchronous save adapter.
-export function mountSettingsPanel(root, initial, save) {
+export function mountSettingsPanel(root, initial, save, reload) {
   if (!root || typeof root.replaceChildren !== 'function' || typeof save !== 'function') throw Error('invalid panel adapter');
   const copy = v => JSON.parse(JSON.stringify(v));
-  let committed = copy(initial), draft = copy(initial), closed = false;
+  let committed = copy(initial), draft = copy(initial), closed = false, blocked = false, confirmReload = false;
   const panel = root.ownerDocument.createElement('section');
   panel.className = 'efz-settings';
   panel.innerHTML = `<style>
@@ -23,7 +23,7 @@ export function mountSettingsPanel(root, initial, save) {
 <label>Einstein<input name="einstein" type="checkbox"></label><label>WJ<input name="workspace" type="checkbox"></label>
 <label>仅本地模式<input name="local" type="checkbox"></label>
 <label>划线翻译<select name="selection"><option value="off">关闭</option><option value="manual">手动</option><option value="automatic">自动</option></select></label>
-</fieldset><footer><button type="submit">保存</button><button type="button" name="cancel">取消修改</button></footer><output role="status" aria-live="polite"></output></form>`;
+</fieldset><footer><button type="submit">保存</button><button type="button" name="cancel">取消修改</button><button type="button" name="reload" hidden>重新加载</button></footer><output role="status" aria-live="polite"></output></form>`;
   const form = panel.querySelector('form'), out = form.querySelector('output');
   const field = name => form.elements.namedItem(name);
   const bindings = {theme:['base','appearance','theme'],dock:['extension','display','panelDock'],font:['base','appearance','fontPercent'],mt:['extension','connections','mt'],ai:['base','modules','ai'],einstein:['base','modules','einstein'],workspace:['base','modules','workspace'],local:['extension','connections','localOnly'],selection:['base','translation','selectionMode']};
@@ -32,19 +32,21 @@ export function mountSettingsPanel(root, initial, save) {
     const el=e.target, path=bindings[el.name];if(!path||closed)return;
     const parent=path.slice(0,-1).reduce((v,k)=>v[k],draft);
     parent[path.at(-1)]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
-    out.textContent='有未保存的修改';
+    confirmReload=false;
+    out.textContent=blocked?'保存已暂停；草稿仍保留，请重新加载后确认。':'有未保存的修改';
   }
   function submit(e) {
-    e.preventDefault();if(closed||!form.reportValidity())return;
+    e.preventDefault();if(closed||blocked||!form.reportValidity())return;
     try {
       const result=save(committed.revision,copy(draft));
       if(result?.state==='saved'&&Number.isSafeInteger(result.revision)&&result.revision===committed.revision+1){draft.revision=result.revision;committed=copy(draft);out.textContent='已保存';}
-      else if(result?.state==='conflict')out.textContent='配置已变化；保留草稿，请重新加载后确认。';
-      else out.textContent='保存结果未确认；草稿已保留。';
-    }catch{out.textContent='保存失败；草稿已保留。';}
+      else pauseSave(result?.state==='conflict'?'配置已变化；保留草稿，请重新加载后确认。':'保存结果未确认；草稿已保留。');
+    }catch{pauseSave('保存失败；草稿已保留。');}
   }
-  function cancel(){if(closed)return;draft=copy(committed);render();out.textContent='已取消修改';}
-  form.addEventListener('input',changed);form.addEventListener('submit',submit);field('cancel').addEventListener('click',cancel);
+  function pauseSave(message){blocked=true;confirmReload=false;form.querySelector('[type=submit]').disabled=true;field('cancel').disabled=true;field('reload').hidden=typeof reload!=='function';out.textContent=message;}
+  function requestReload(){if(closed||!blocked||typeof reload!=='function')return;if(!confirmReload){confirmReload=true;out.textContent='再次点击重新加载将丢弃当前草稿，载入已保存设置。';return;}try{const r=reload(true);if(r?.state!=='reloaded'){confirmReload=false;out.textContent='无法重新加载；草稿已保留。';}}catch{confirmReload=false;out.textContent='无法重新加载；草稿已保留。';}}
+  function cancel(){if(closed||blocked)return;draft=copy(committed);render();out.textContent='已取消修改';}
+  form.addEventListener('input',changed);form.addEventListener('submit',submit);field('cancel').addEventListener('click',cancel);field('reload').addEventListener('click',requestReload);
   render();root.replaceChildren(panel);
-  return {dispose(){if(closed)return;closed=true;form.removeEventListener('input',changed);form.removeEventListener('submit',submit);field('cancel').removeEventListener('click',cancel);panel.remove();}};
+  return {dispose(){if(closed)return;closed=true;form.removeEventListener('input',changed);form.removeEventListener('submit',submit);field('cancel').removeEventListener('click',cancel);field('reload').removeEventListener('click',requestReload);panel.remove();}};
 }
