@@ -78,8 +78,17 @@ async function runSmoke(){
   check(!!root&&root.isConnected&&root.querySelector("button"),"synthetic selection event mounts control in actual reader document");
   const preview=root.querySelector("div");
   check(preview.hidden&&preview.textContent==="","no automatic selection preview");
-  root.querySelector("button").click();
+  const button=root.querySelector("button");
+  const untrusted=new doc.defaultView.MouseEvent("click",{bubbles:true,cancelable:true});
+  check(untrusted.isTrusted===false,"constructed click explicitly untrusted");
+  button.dispatchEvent(untrusted);
   check(preview.hidden&&preview.textContent==="","untrusted click cannot show selection");
+  let clickTrusted=null;
+  button.addEventListener("click",event=>{clickTrusted=event.isTrusted;},{once:true});
+  button.click();
+  check(clickTrusted===true&&preview.textContent===annotationText&&!preview.hidden,"native privileged click shows exact selection");
+  button.click();
+  check(preview.hidden&&preview.textContent==="","native privileged click hides exact selection");
   emit("Second synthetic selection");
   check(!root.isConnected&&container.querySelectorAll(".efz-selection-preview").length===1,"replacement selection removes stale control");
   const next=container.querySelector(".efz-selection-preview");
