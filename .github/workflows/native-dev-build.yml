@@ -2,11 +2,11 @@ name: Development shell build (isolated)
 on:
   push:
     branches:
-      - integration/z6-shared-ecosystem-contract
+      - integration/z6-local-history-ecosystem
 permissions:
   contents: read
 concurrency:
-  group: efz-shared-ecosystem-contract
+  group: efz-local-history-ecosystem
   cancel-in-progress: true
 jobs:
   regression:
@@ -35,6 +35,7 @@ jobs:
           node --test provider-routing.test.mjs fulltext-block-plan.test.mjs libretranslate-reference.test.mjs translation-cache.test.mjs task-journal.test.mjs task-queue.test.mjs selection-gate.test.mjs translation-job.test.mjs
           test "$(git hash-object contracts/ecosystem-v0.1.json)" = "5539fd2adb2f9dcd3d530585d674bafcc95b66a2"
           node --test ecosystem-contract.test.mjs
+          node --test local-translation-archive.test.mjs reconnect-gate.test.mjs canonical-connection.test.mjs
           python3 -m unittest -v test_build_dev_xpi
       - name: Build both isolated test targets
         shell: bash
