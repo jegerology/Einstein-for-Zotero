@@ -24,13 +24,16 @@ function nativeCoreEntry(host,showStatus){
   status:state
  };
 }
-var einsteinEntry, einsteinSettingsEntry;
+var einsteinEntry, einsteinSettingsEntry, einsteinReaderEntry, einsteinReaderEpoch=0;
 async function startup({id}) {
  if(id!=='einstein-for-zotero@local.invalid')return;
+ const readerEpoch=einsteinReaderEpoch;
  if (!einsteinEntry) einsteinEntry=nativeCoreEntry(Zotero,s=>Services.prompt.alert(null,'Einstein for Zotero','Development diagnostics: '+s.phase+'; external services disabled.'));
  if (!einsteinSettingsEntry) einsteinSettingsEntry=nativeSettingsEntry(Zotero,Services.prefs,p=>createCombinedSettingsStore(createProfilePreferenceAdapter(p)),attachSettingsController,mountSettingsPanel);
+ if (!einsteinReaderEntry) einsteinReaderEntry=createReaderPreview(Zotero,()=>{const snapshot=createCombinedSettingsStore(createProfilePreferenceAdapter(Services.prefs)).load();return snapshot.base.modules.reader&&snapshot.base.reader.selectionMenu;},Zotero.locale==="zh-CN"?"zh-CN":"en");
  await Promise.allSettled([einsteinEntry.start(id),einsteinSettingsEntry.start()]);
+ if(readerEpoch===einsteinReaderEpoch)einsteinReaderEntry.start();
 }
-async function shutdown(){await Promise.allSettled([einsteinSettingsEntry?.stop(),einsteinEntry?.stop()]);}
+async function shutdown(){einsteinReaderEpoch++;try{einsteinReaderEntry?.stop();}finally{await Promise.allSettled([einsteinSettingsEntry?.stop(),einsteinEntry?.stop()]);}}
 function install(){}
 function uninstall(){}

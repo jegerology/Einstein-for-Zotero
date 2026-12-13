@@ -2,11 +2,11 @@ name: Development shell build (isolated)
 on:
   push:
     branches:
-      - integration/z1-native-build-ci
+      - integration/z2-native-reader-preview
 permissions:
   contents: read
 concurrency:
-  group: efz-native-dev-build
+  group: efz-native-reader-preview
   cancel-in-progress: true
 jobs:
   regression:
@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           node generate-native-bootstrap.mjs "$RUNNER_TEMP/efz-bootstrap.js"
           cmp "$RUNNER_TEMP/efz-bootstrap.js" addon/bootstrap.js
-          node --test native-bootstrap.test.mjs native-core-entry.test.mjs native-settings-entry.test.mjs integrated-bootstrap.test.mjs
+          node --test native-bootstrap.test.mjs native-core-entry.test.mjs native-settings-entry.test.mjs integrated-bootstrap.test.mjs native-reader-preview.test.mjs
           python3 -m unittest -v test_build_dev_xpi
       - name: Build both isolated test targets
         shell: bash
