@@ -3,7 +3,7 @@ export function mountSettingsPanel(root, initial, save, reload) {
   if (!root || typeof root.replaceChildren !== 'function' || typeof save !== 'function') throw Error('invalid panel adapter');
   const copy = v => JSON.parse(JSON.stringify(v));
   let committed = copy(initial), draft = copy(initial), closed = false, blocked = false, confirmReload = false;
-  const panel = root.ownerDocument.createElement('section');
+  const panel = root.ownerDocument.createElementNS('http://www.w3.org/1999/xhtml','section');
   panel.className = 'efz-settings';
   panel.innerHTML = `<style>
 .efz-settings{font:14px system-ui,sans-serif;color:CanvasText;background:Canvas;max-width:760px;padding:20px;box-sizing:border-box}
@@ -17,13 +17,13 @@ export function mountSettingsPanel(root, initial, save, reload) {
 <form><fieldset><legend>外观与布局</legend>
 <label>主题<select name="theme"><option value="host">跟随 Zotero</option><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
 <label>侧栏位置<select name="dock"><option value="left">左侧</option><option value="right">右侧</option></select></label>
-<label>字体大小 (%)<input name="font" type="number" min="85" max="150" step="1" required></label>
+<label>字体大小 (%)<input name="font" type="number" min="85" max="150" step="1" required="required"/></label>
 </fieldset><fieldset><legend>翻译与连接</legend>
-<label>离线翻译器<input name="mt" type="checkbox"></label><label>本地 LLM<input name="ai" type="checkbox"></label>
-<label>Einstein<input name="einstein" type="checkbox"></label><label>WJ<input name="workspace" type="checkbox"></label>
-<label>仅本地模式<input name="local" type="checkbox"></label>
+<label>离线翻译器<input name="mt" type="checkbox"/></label><label>本地 LLM<input name="ai" type="checkbox"/></label>
+<label>Einstein<input name="einstein" type="checkbox"/></label><label>WJ<input name="workspace" type="checkbox"/></label>
+<label>仅本地模式<input name="local" type="checkbox"/></label>
 <label>划线翻译<select name="selection"><option value="off">关闭</option><option value="manual">手动</option><option value="automatic">自动</option></select></label>
-</fieldset><footer><button type="submit">保存</button><button type="button" name="cancel">取消修改</button><button type="button" name="reload" hidden>重新加载</button></footer><output role="status" aria-live="polite"></output></form>`;
+</fieldset><footer><button type="submit">保存</button><button type="button" name="cancel">取消修改</button><button type="button" name="reload" hidden="hidden">重新加载</button></footer><output role="status" aria-live="polite"></output></form>`;
   const form = panel.querySelector('form'), out = form.querySelector('output');
   const field = name => form.elements.namedItem(name);
   const bindings = {theme:['base','appearance','theme'],dock:['extension','display','panelDock'],font:['base','appearance','fontPercent'],mt:['extension','connections','mt'],ai:['base','modules','ai'],einstein:['base','modules','einstein'],workspace:['base','modules','workspace'],local:['extension','connections','localOnly'],selection:['base','translation','selectionMode']};
