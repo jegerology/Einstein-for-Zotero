@@ -30,8 +30,24 @@ with zipfile.ZipFile(sys.argv[2],"x",zipfile.ZIP_STORED) as z:
     for name in ("manifest.json","bootstrap.js"):
         z.write(root/name,name)
 PY
-cat > "$root/profile/user.js" <<'EOF'
+# Native enterprise install path, isolated extracted application only.
+# No signature/compatibility checks are disabled; no forced install or permanent policy.
+mkdir -p "$(dirname "$zotero")/distribution"
+python3 - "$(dirname "$zotero")/distribution/policies.json" "$root/profile/extensions/efz-native-smoke@local.invalid.xpi" <<'PY'
+import json,sys
+from pathlib import Path
+dest=Path(sys.argv[1])
+if dest.exists():
+    raise SystemExit("Unexpected pre-existing policy; refuse to replace")
+dest.write_text(json.dumps({"policies":{"Extensions":{"Install":[Path(sys.argv[2]).as_uri()]}}}))
+PY
+cat > "$root/profile/prefs.js" <<'EOF'
 user_pref("extensions.autoDisableScopes", 0);
+user_pref("extensions.autoDisableScope", 0);
+user_pref("extensions.logging.enabled", true);
+user_pref("extensions.zotero.firstRun.skipFirefoxProfileAccessCheck", true);
+user_pref("extensions.zotero.firstRunGuidance", false);
+user_pref("extensions.zotero.automaticScraperUpdates", false);
 user_pref("extensions.startupScanScopes", 15);
 user_pref("extensions.enabledScopes", 15);
 user_pref("extensions.update.enabled", false);
@@ -65,6 +81,8 @@ wait "$pid" || true
 if ! test -f "$root/profile/efz-native-result.json"; then
   echo 'Harness stage:'
   if test -f "$root/profile/efz-native-result.json.stage"; then cat "$root/profile/efz-native-result.json.stage"; fi
+  echo 'Profile location and addon diagnostics:'
+  find "$root/profile" -maxdepth 2 -name "extensions*" -o -name "prefs.js" | sort
   echo 'Synthetic profile add-on inventory:'
   python3 - "$root/profile/extensions.json" <<'PY'
 import json,sys
@@ -77,7 +95,7 @@ if p.is_file():
 else:
     print("No extensions.json")
 PY
-  grep -Ei 'EFZ_SMOKE|efz-native-smoke@|einstein-for-zotero@|bootstrap method|Invalid manifest|Error running bootstrap|Error loading|addons.xpi' "$root/host.log" | tail -n 80 || true
+  grep -Ei 'polic|extension.*(error|warn)|XPIInstall|EFZ_SMOKE|efz-native-smoke@|einstein-for-zotero@|bootstrap method|Invalid manifest|Error running bootstrap|Error loading|addons.xpi' "$root/host.log" | tail -n 80 || true
   tail -n 25 "$root/host.log"
   echo 'No native marker; smoke test did not pass.'
   exit 1
