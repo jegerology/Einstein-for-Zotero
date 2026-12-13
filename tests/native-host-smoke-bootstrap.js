@@ -5,7 +5,8 @@ function uninstall(){}
 function shutdown(){}
 function startup(){
  if(smokeRunning)return;
- smokeRunning=runSmoke();
+ Zotero.debug('EFZ_SMOKE_HARNESS_START',1);
+ smokeRunning=runSmoke().catch(e=>Zotero.debug('EFZ_SMOKE_HARNESS_ERROR '+String(e).slice(0,500),1));
 }
 async function runSmoke(){
  const out=PathUtils.join(PathUtils.profileDir,'efz-native-result.json');
@@ -13,14 +14,18 @@ async function runSmoke(){
  const check=(value,label)=>{if(!value)throw Error(label);steps.push(label);};
  let state="failed",error=null;
  try{
+  await IOUtils.writeUTF8(out+'.stage','harness-started\n');
   await Zotero.initializationPromise;
+  await IOUtils.writeUTF8(out+'.stage','zotero-initialized\n');
   await Zotero.uiReadyPromise;
+  await IOUtils.writeUTF8(out+'.stage','ui-ready\n');
   const {AddonManager}=ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
   const id="einstein-for-zotero@local.invalid";
   check(/^10\.0\.10$/.test(Zotero.version),"exact Zotero 10.0.10");
   const file=Components.classes["@mozilla.org/file/local;1"].createInstance(Components.interfaces.nsIFile);
   file.initWithPath(PathUtils.join(PathUtils.profileDir,"efz-dev-10.xpi"));
   const candidate=await AddonManager.getInstallForFile(file);
+  await IOUtils.writeUTF8(out+'.stage','candidate-installing\n');
   await candidate.install();
   let installed=await AddonManager.getAddonByID(id);
   check(installed?.version==="0.0.3","exact XPI installed");
@@ -45,5 +50,7 @@ async function runSmoke(){
  }catch(e){error=String(e).slice(0,500);}
  finally{
   await IOUtils.writeUTF8(out,JSON.stringify({state,steps,error})+"\n");
+  Zotero.debug('EFZ_SMOKE_RESULT '+state,1);
+  try{Services.startup.quit(Services.startup.eAttemptQuit);}catch{}
  }
 }
