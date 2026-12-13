@@ -1,12 +1,12 @@
-name: Actual Zotero 10 integrated settings and lifecycle (isolated)
+name: Actual Zotero 10 PDF reader and settings (isolated)
 on:
   push:
     branches:
-      - integration/z6-research-metadata
+      - integration/z2-real-reader-acceptance
 permissions:
   contents: read
 concurrency:
-  group: efz-integrated-native-host
+  group: efz-real-reader-acceptance
   cancel-in-progress: true
 jobs:
   native:
