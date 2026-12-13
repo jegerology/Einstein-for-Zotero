@@ -1,0 +1,48 @@
+name: Development shell build (isolated)
+on:
+  push:
+    branches:
+      - integration/z1-native-build-ci
+permissions:
+  contents: read
+concurrency:
+  group: efz-native-dev-build
+  cancel-in-progress: true
+jobs:
+  regression:
+    if: github.repository == 'jegerology/Einstein-for-Zotero' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact public candidate (no token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/jegerology/Einstein-for-Zotero.git
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --version
+          python3 --version
+      - name: Regenerate and run existing regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          node generate-native-bootstrap.mjs "$RUNNER_TEMP/efz-bootstrap.js"
+          cmp "$RUNNER_TEMP/efz-bootstrap.js" addon/bootstrap.js
+          node --test native-bootstrap.test.mjs native-core-entry.test.mjs native-settings-entry.test.mjs integrated-bootstrap.test.mjs
+          python3 -m unittest -v test_build_dev_xpi
+      - name: Build both isolated test targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/efz-a" "$RUNNER_TEMP/efz-b"
+          for target in 9 10; do
+            python3 build_dev_xpi.py --target "$target" --output "$RUNNER_TEMP/efz-a/efz-dev-$target.xpi"
+            python3 build_dev_xpi.py --target "$target" --output "$RUNNER_TEMP/efz-b/efz-dev-$target.xpi"
+            cmp "$RUNNER_TEMP/efz-a/efz-dev-$target.xpi" "$RUNNER_TEMP/efz-b/efz-dev-$target.xpi"
+            unzip -t "$RUNNER_TEMP/efz-a/efz-dev-$target.xpi"
+            sha256sum "$RUNNER_TEMP/efz-a/efz-dev-$target.xpi"
+          done
+          echo "Development build only. No artifact upload, release or native Zotero execution."
