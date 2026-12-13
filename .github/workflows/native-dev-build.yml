@@ -38,6 +38,7 @@ jobs:
           node --test local-translation-archive.test.mjs reconnect-gate.test.mjs canonical-connection.test.mjs
           node --test selection-translation-ui.test.mjs
           node --test research-evidence.test.mjs research-explorer.test.mjs crossref-reference.test.mjs
+          node --test integrated-settings.test.mjs settings-browser.test.mjs
           python3 -m unittest -v test_build_dev_xpi
       - name: Build both isolated test targets
         shell: bash
