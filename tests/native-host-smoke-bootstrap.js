@@ -26,9 +26,9 @@ async function runSmoke(){
   file.initWithPath(PathUtils.join(PathUtils.profileDir,"efz-dev-10.xpi"));
   const candidate=await AddonManager.getInstallForFile(file);
   await IOUtils.writeUTF8(out+'.stage','candidate-installing\n');
-  await candidate.install();
+  try{await candidate.install();}catch(e){throw Error('Install failed: '+String(e)+'; AddonManager error='+String(candidate.error)+'; state='+String(candidate.state));}
   let installed=await AddonManager.getAddonByID(id);
-  check(installed?.version==="0.0.3","exact XPI installed");
+  check(installed?.version==="0.0.5","exact XPI installed");
   if(!installed.isActive)await installed.enable();
   async function waitFor(predicate){
    for(let i=0;i<100;i++){
