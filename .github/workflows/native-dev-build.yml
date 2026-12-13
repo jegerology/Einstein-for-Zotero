@@ -2,11 +2,11 @@ name: Development shell build (isolated)
 on:
   push:
     branches:
-      - integration/z2-native-reader-preview
+      - integration/z6-translation-pipeline
 permissions:
   contents: read
 concurrency:
-  group: efz-native-reader-preview
+  group: efz-translation-pipeline
   cancel-in-progress: true
 jobs:
   regression:
@@ -32,6 +32,7 @@ jobs:
           node generate-native-bootstrap.mjs "$RUNNER_TEMP/efz-bootstrap.js"
           cmp "$RUNNER_TEMP/efz-bootstrap.js" addon/bootstrap.js
           node --test native-bootstrap.test.mjs native-core-entry.test.mjs native-settings-entry.test.mjs integrated-bootstrap.test.mjs native-reader-preview.test.mjs
+          node --test provider-routing.test.mjs fulltext-block-plan.test.mjs libretranslate-reference.test.mjs translation-cache.test.mjs task-journal.test.mjs task-queue.test.mjs selection-gate.test.mjs translation-job.test.mjs
           python3 -m unittest -v test_build_dev_xpi
       - name: Build both isolated test targets
         shell: bash
