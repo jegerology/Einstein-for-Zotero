@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const files=["lifecycle.mjs","host-preflight.mjs","module-registry.mjs","standalone-core.mjs"];
+const files=["lifecycle.mjs","host-preflight.mjs","module-registry.mjs","standalone-core.mjs","settings-v2.mjs","ecosystem-ui-plan.mjs","integrated-settings.mjs","combined-settings-store.mjs","settings-controller.mjs","settings-panel.mjs","profile-preference-adapter.mjs","native-settings-entry.mjs"];
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const expected=files.map(name=>read(name).replace(/^import .*;\n/gm,'').replace(/^export (?=(class|function) )/gm,'')).join('\n')+'\n'+read('native-core-entry.js');
 assert.equal(read('addon/bootstrap.js'),expected);
