@@ -1,0 +1,27 @@
+name: Actual Zotero 10 integrated settings and lifecycle (isolated)
+on:
+  push:
+    branches:
+      - integration/z6-research-metadata
+permissions:
+  contents: read
+concurrency:
+  group: efz-integrated-native-host
+  cancel-in-progress: true
+jobs:
+  native:
+    if: github.repository == 'jegerology/Einstein-for-Zotero' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Fetch exact public candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/jegerology/Einstein-for-Zotero.git
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Exact XPI install and lifecycle in isolated actual host
+        run: bash tests/run-native-host-smoke.sh
