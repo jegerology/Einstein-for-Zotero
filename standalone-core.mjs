@@ -3,7 +3,7 @@ import {hostPreflight} from './host-preflight.mjs';
 import {registryPlan} from './module-registry.mjs';
 // Trusted callbacks only; not native bootstrap or authorization.
 export function createStandaloneCore(version, observed, catalog, callbacks, requested) {
- const local=["reader","export","history","templates"];
+ const local=["reader","export","history","templates","diagnostics"];
  const pre=hostPreflight(version,observed);
  const plan=registryPlan(catalog,requested);
  if(catalog.some(m=>!local.includes(m.id)))throw Error("external or unknown module in standalone core");
