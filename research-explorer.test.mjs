@@ -9,7 +9,7 @@ const lookup={kind:'doi',value:'10.99999/Synthetic',limit:1};
 test('fixed paths, only explicit DOI or bounded encoded metadata query',()=>{
  assert.equal(planCrossrefQuery(lookup).path,'/works/10.99999%2Fsynthetic');
  const q=planCrossrefQuery({kind:'keywords',value:'enzyme & select=secret',limit:5});assert.match(q.path,/enzyme%20%26%20select%3Dsecret&rows=5/);
- for(const value of ['https://example.invalid','10.99999/','10.99999/x\n','10.99999/../../x']){if(value==='10.99999/../../x')continue;assert.throws(()=>planCrossrefQuery({...lookup,value}));}
+ for(const value of ['https://example.invalid','10.99999/','10.99999/x\n']){assert.throws(()=>planCrossrefQuery({...lookup,value}));}
  assert.throws(()=>planCrossrefQuery({...lookup,limit:2}));assert.throws(()=>planCrossrefQuery({...lookup,body:'secret'}));assert.throws(()=>planCrossrefQuery({kind:'keywords',value:'x'.repeat(257),limit:1}));
 });
 test('DOI, venue, year, ORCID and count remain deposited metadata, not verified claims',()=>{
@@ -26,7 +26,7 @@ test('mismatched and duplicate DOI, oversize list and invalid time rejected',()=
  assert.throws(()=>normalizeCrossrefMetadata(k,multi([record(),record('10.99999/b'),record('10.99999/c')]),stamp));assert.throws(()=>normalizeCrossrefMetadata(q,single(),'invalid'));
 });
 test('explicit authorization before dispatch, no LLM dependency',async()=>{
- let calls=0,allowed=false;const e=createResearchExplorer({authorize:()=>allowed,clock:()=>0,now:()=>stamp,request:async path=>{calls++;assert.equal(path,'/works/10.99999%2Fsynthetic');return {state:'completed',body:single()};}});
+ let calls=0,allowed=false;const e=createResearchExplorer({authorize:()=>allowed,clock:()=>0,now:()=>stamp,request:async plan=>{calls++;assert.equal(planCrossrefQuery(plan).path,'/works/10.99999%2Fsynthetic');return {state:'completed',body:single()};}});
  assert.equal((await e.search(lookup,true)).state,'authorization-required');allowed=true;assert.equal((await e.search(lookup,false)).state,'authorization-required');assert.equal(calls,0);
  assert.equal((await e.search(lookup,true)).state,'metadata-review');assert.equal(calls,1);assert.equal(e.status().aiRequired,false);
 });
