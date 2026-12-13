@@ -16,6 +16,7 @@ export function planCrossrefQuery(request){
  return {kind:'keywords',value,limit:request.limit,path:'/works?query.bibliographic='+encodeURIComponent(value)+'&rows='+request.limit+'&select='+encodeURIComponent(select)};
 }
 export function normalizeCrossrefMetadata(plan,response,retrievedAt){
+ if(typeof retrievedAt!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z(?![\s\S])/.test(retrievedAt)||!Number.isFinite(Date.parse(retrievedAt))||new Date(retrievedAt).toISOString()!==retrievedAt.slice(0,-1)+'.000Z')throw Error('invalid retrieval time');
  if(!response||response.status!=='ok'||response['message-type']!==(plan.kind==='doi'?'work':'work-list')||!response.message)throw Error('invalid Crossref response');
  const list=plan.kind==='doi'?[response.message]:response.message.items;
  if(!Array.isArray(list)||list.length>plan.limit)throw Error('response record limit');
@@ -51,7 +52,7 @@ export function createResearchExplorer({request,authorize,now,clock,minIntervalM
    const t=current();if(t<nextAt)return {state:'backoff',records:[],retryAt:nextAt};
    active=true;nextAt=t+minIntervalMs;
    try{
-    const result=await request(plan.path);
+    const result=await request({kind:plan.kind,value:plan.value,limit:plan.limit});
     if(!allowed(plan))return {state:'authorization-required',records:[]};
     if(result?.state==='rate-limited'){nextAt=Math.max(nextAt,current()+60000);return {state:'backoff',records:[],retryAt:nextAt};}
     if(result?.state!=='completed')return {state:'unavailable',records:[]};
