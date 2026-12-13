@@ -19,14 +19,14 @@ export function createCanonicalConnection({appId,registry,now,baseDelayMs=1000,m
  const gate=createReconnectGate({now,baseDelayMs,maxDelayMs});
  let ad=null,grant=null;
  const bindingEqual=(a,b)=>a&&b&&["serviceId","instanceId","fingerprint","port"].every(k=>a[k]===b[k]);
- function state(){return {appId,advertisement:ad?{state:ad.state,candidates:[...ad.candidates]}:null,...gate.status(),operationCandidates:grant&&ad&&bindingEqual(grant.binding,ad.binding)&&gate.status().state==="connected"?grant.operations.filter(c=>ad.candidates.includes(c)):[],executeAuthorized:false,transferAuthorized:false};}
+ function state(){const observed=gate.status();return {appId,advertisement:ad?{state:ad.state,candidates:[...ad.candidates]}:null,...observed,operationCandidates:grant&&ad&&bindingEqual(grant.binding,ad.binding)&&observed.state==="connected"?grant.operations.filter(c=>ad.candidates.includes(c)):[],executeAuthorized:false,transferAuthorized:false};}
  return Object.freeze({
   observe(raw){
    if(raw===null){ad=null;gate.observe(null);return state();}
    const next=reviewCanonicalAdvertisement(raw,registry);
    if(next.appId!==appId||next.state!=="unverified-advertisement"){ad=null;gate.observe(null);return state();}
    // Changed declared capability set must be reviewed again, even if identity is unchanged.
-   if(ad&&bindingEqual(ad.binding,next.binding)&&JSON.stringify(ad.candidates)!==JSON.stringify(next.candidates)){gate.configure(null);grant=null;}
+   if(grant&&(!bindingEqual(grant.binding,next.binding)||JSON.stringify(grant.candidates)!==JSON.stringify(next.candidates))){gate.configure(null);grant=null;}
    ad=next;gate.observe(next.binding);return state();
   },
   configureVerifiedGrant(value){
@@ -34,7 +34,7 @@ export function createCanonicalConnection({appId,registry,now,baseDelayMs=1000,m
    // This is a local trusted adapter reference, not a wire grant or identity proof.
    if(!ad||!value||Object.getPrototypeOf(value)!==Object.prototype||Reflect.ownKeys(value).length!==3||!["binding","expiresAt","operations"].every(k=>Object.hasOwn(value,k))||!bindingEqual(ad.binding,value.binding)||!Array.isArray(value.operations)||!value.operations.length||Array.from(value.operations).some(c=>!ad.candidates.includes(c))||new Set(value.operations).size!==value.operations.length)throw Error("invalid reviewed grant reference");
    gate.configure({binding:value.binding,expiresAt:value.expiresAt});
-   grant={binding:{...value.binding},operations:[...value.operations]};return state();
+   grant={binding:{...value.binding},operations:[...value.operations],candidates:[...ad.candidates]};return state();
   },
   enable(v){gate.enable(v);return state();},
   claim(){const c=gate.claim();return c?{...c,appId,purpose:"identity-handshake-only",executeAuthorized:false,transferAuthorized:false}:null;},
