@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import zipfile
 
-FILES = ('bootstrap.js', 'locale/en-US/einstein-zotero.ftl',
+FILES = ('bootstrap.js', 'settings-pane.xhtml', 'settings-pane.js', 'locale/en-US/einstein-zotero.ftl',
          'locale/zh-CN/einstein-zotero.ftl')
 
 
@@ -18,8 +18,8 @@ def build_bytes(root, major):
         raise ValueError('invalid addon directory')
     manifest = {'manifest_version': 2,
                 'name': 'Einstein for Zotero (DEVELOPMENT ONLY)',
-                'version': '0.0.1',
-                'description': 'Experimental menu shell; isolated test profile only.',
+                'version': '0.0.2',
+                'description': 'Experimental menu and settings shell; isolated test profile only.',
                 'applications': {'zotero': {
                     'id': 'einstein-for-zotero@local.invalid',
                     'strict_min_version': major + '.0',
