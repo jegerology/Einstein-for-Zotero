@@ -5,10 +5,10 @@ export function nativeSettingsEntry(host,prefs,makeStore,attach,mount){
  const panels=new Map();
  const schedule=fn=>{const p=tail.then(fn);tail=p.catch(()=>{});return p;};
  const state=()=>({phase,accept,registered,uncertain,panels:panels.size});
- let store;
- const api=Object.freeze({
+ let store,api=null;
+ const makeAPI=token=>Object.freeze({
   mount(root){
-   if(!accept||!root||root.id!=="efz-dev-settings-root")throw Error("settings unavailable");
+   if(!accept||epoch!==token||!root||root.id!=="efz-dev-settings-root")throw Error("settings unavailable");
    if(panels.has(root))return panels.get(root).handle;
    if(panels.size>=8)throw Error("settings window limit");
    const controller=attach(root,store,mount);
@@ -22,7 +22,8 @@ export function nativeSettingsEntry(host,prefs,makeStore,attach,mount){
    if(!host||typeof host.version!=="string"||! /^(9|10)\.0(\.\d+)?(?![\s\S])/.test(host.version)||!host.PreferencePanes||typeof host.PreferencePanes.register!=="function"||typeof host.PreferencePanes.unregister!=="function"||key in host){phase="unsupported";return state();}
    try{
     const inner=makeStore(prefs);
-    store={load:()=>inner.load(),save:(revision,draft)=>{if(!accept||writing)return {state:"conflict"};writing=true;try{return inner.save(revision,draft);}finally{writing=false;}}};
+    store={load:()=>inner.load(),save:(revision,draft)=>{if(!accept||requested!==epoch||writing)return {state:"conflict"};writing=true;try{return inner.save(revision,draft);}finally{writing=false;}}};
+    api=makeAPI(requested);
     Object.defineProperty(host,key,{value:api,configurable:true,writable:false,enumerable:false});exposed=true;
    }catch{phase="unsupported";return state();}
    phase="starting";
