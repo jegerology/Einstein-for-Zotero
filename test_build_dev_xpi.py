@@ -25,7 +25,8 @@ class BuildTests(unittest.TestCase):
                 self.assertIsNone(z.testzip())
                 m = json.loads(z.read('manifest.json'))['applications']['zotero']
                 self.assertEqual(m['strict_max_version'], major + '.0.*')
-                self.assertNotIn('update_url', m)
+                self.assertEqual(m['update_url'], 'https://einstein-for-zotero.invalid/updates.json')
+                self.assertEqual(m['id'], 'einstein-for-zotero@local.invalid')
                 for name in FILES:
                     self.assertEqual(z.read(name), (self.root / name).read_bytes())
 
