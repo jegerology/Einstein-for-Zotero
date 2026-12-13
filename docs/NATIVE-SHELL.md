@@ -1,0 +1,5 @@
+# Native development shell (Z1C)
+
+Candidate for Zotero 9.0/10.0, not an installable release. The bootstrap registers one Tools menu using official MenuManager; no model, network, document reads/writes or per-window listeners. Fixed development ID is provisional, not a release identity. No manifest/update URL or XPI yet: establish dev packaging and verify native localization resource registration, exact host version, lifecycle hooks and cleanup in disposable profiles before claiming support. Failed/ambiguous registration disables callbacks; requires native plugin cleanup/restart. Confirm returned registration ID type and removal behavior in real host. This independent draft is not wired to #4/#5; reconcile lifecycle/host preflight before production. Synthetic test only, no native Zotero claim.
+
+References: https://www.zotero.org/support/dev/zotero_8_for_developers ; https://www.zotero.org/support/dev/zotero_9_for_developers ; https://www.zotero.org/support/dev/zotero_10_for_developers ; https://www.zotero.org/support/dev/zotero_7_for_developers .
