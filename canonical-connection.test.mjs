@@ -43,3 +43,8 @@ test('expiry and revocation remove operation candidates',()=>{
  let t=0;const c=createCanonicalConnection({appId:'wj',registry,now:()=>t});c.observe(raw());c.enable(true);c.configureVerifiedGrant({binding,expiresAt:100,operations:['workspace.report']});const q=c.claim();c.settle(q.id,'verified-connected');
  t=100;assert.deepEqual(c.status().operationCandidates,[]);assert.equal(c.claim(),null);c.configureVerifiedGrant(null);assert.equal(c.status().state,'authorization-required');
 });
+test('offline then changed capabilities or identity still require review',()=>{
+ const c=createCanonicalConnection({appId:'wj',registry,now:()=>0});c.observe(raw());c.enable(true);c.configureVerifiedGrant({binding,expiresAt:100,operations:['workspace.report']});let q=c.claim();c.settle(q.id,'verified-connected');
+ c.observe(null);c.observe(raw());q=c.claim();assert.ok(q);c.settle(q.id,'verified-connected');c.observe(null);c.observe(raw('wj',['workspace.report']));assert.equal(c.claim(),null);
+ c.configureVerifiedGrant({binding,expiresAt:100,operations:['workspace.report']});c.observe({...raw('wj',['workspace.report']),instance_id:'other'});c.observe(raw('wj',['workspace.report']));assert.equal(c.claim(),null);
+});
