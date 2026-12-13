@@ -24,7 +24,7 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(set(z.namelist()), {'manifest.json', *FILES})
                 self.assertIsNone(z.testzip())
                 manifest = json.loads(z.read('manifest.json'))
-                self.assertEqual(manifest['version'], '0.0.6')
+                self.assertEqual(manifest['version'], '0.0.7')
                 m = manifest['applications']['zotero']
                 self.assertEqual(m['strict_max_version'], major + '.0.*')
                 self.assertEqual(m['update_url'], 'https://einstein-for-zotero.invalid/updates.json')
