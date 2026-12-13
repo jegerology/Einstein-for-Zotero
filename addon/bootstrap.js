@@ -147,6 +147,688 @@ function createStandaloneCore(version, observed, catalog, callbacks, requested) 
  })};
 }
 
+// Pure settings contract. Trusted parsed data only; no storage, UI, auth or network.
+const rules = {
+  "general": {
+    "language": [
+      "enum",
+      "auto",
+      [
+        "auto",
+        "zh-CN",
+        "en"
+      ]
+    ],
+    "advanced": [
+      "bool",
+      false
+    ],
+    "showConnection": [
+      "bool",
+      true
+    ]
+  },
+  "appearance": {
+    "theme": [
+      "enum",
+      "host",
+      [
+        "host",
+        "system",
+        "light",
+        "dark"
+      ]
+    ],
+    "accent": [
+      "enum",
+      "host",
+      [
+        "host",
+        "slate",
+        "blue",
+        "teal",
+        "violet"
+      ]
+    ],
+    "density": [
+      "enum",
+      "comfortable",
+      [
+        "compact",
+        "comfortable"
+      ]
+    ],
+    "fontPercent": [
+      "int",
+      100,
+      85,
+      150
+    ],
+    "panelWidth": [
+      "int",
+      360,
+      260,
+      720
+    ],
+    "opacityPercent": [
+      "int",
+      100,
+      85,
+      100
+    ],
+    "reducedMotion": [
+      "bool",
+      true
+    ],
+    "highContrast": [
+      "bool",
+      false
+    ]
+  },
+  "reader": {
+    "selectionMenu": [
+      "bool",
+      true
+    ],
+    "sidePanel": [
+      "bool",
+      true
+    ],
+    "sourceLinks": [
+      "bool",
+      true
+    ],
+    "annotationActions": [
+      "bool",
+      true
+    ],
+    "wordLookup": [
+      "bool",
+      false
+    ],
+    "toolbar": [
+      "bool",
+      true
+    ]
+  },
+  "translation": {
+    "selectionMode": [
+      "enum",
+      "manual",
+      [
+        "off",
+        "manual",
+        "automatic"
+      ]
+    ],
+    "targetLanguage": [
+      "enum",
+      "zh-CN",
+      [
+        "zh-CN",
+        "zh-TW",
+        "en",
+        "ja",
+        "ko",
+        "fr",
+        "de",
+        "es",
+        "ru",
+        "pt"
+      ]
+    ],
+    "layout": [
+      "enum",
+      "bilingual",
+      [
+        "bilingual",
+        "translation-only",
+        "popup"
+      ]
+    ],
+    "debounceMs": [
+      "int",
+      300,
+      200,
+      1500
+    ],
+    "selectionMaxBytes": [
+      "int",
+      16384,
+      256,
+      65536
+    ],
+    "titleMode": [
+      "enum",
+      "manual",
+      [
+        "off",
+        "manual",
+        "visible"
+      ]
+    ],
+    "abstractMode": [
+      "enum",
+      "manual",
+      [
+        "off",
+        "manual",
+        "on-open"
+      ]
+    ],
+    "pageEnabled": [
+      "bool",
+      true
+    ],
+    "fullTextEnabled": [
+      "bool",
+      true
+    ],
+    "captionEnabled": [
+      "bool",
+      true
+    ],
+    "annotationEnabled": [
+      "bool",
+      true
+    ],
+    "ocrEnabled": [
+      "bool",
+      false
+    ],
+    "batchEnabled": [
+      "bool",
+      true
+    ],
+    "glossaryRef": [
+      "ref",
+      "default"
+    ],
+    "providerRef": [
+      "ref",
+      "default"
+    ],
+    "modelRef": [
+      "ref",
+      "default"
+    ],
+    "preserveTerminology": [
+      "bool",
+      true
+    ]
+  },
+  "explorer": {
+    "mode": [
+      "enum",
+      "manual",
+      [
+        "off",
+        "manual",
+        "on-open"
+      ]
+    ],
+    "sourceOpenAlex": [
+      "bool",
+      true
+    ],
+    "sourceCrossref": [
+      "bool",
+      true
+    ],
+    "sourcePubmed": [
+      "bool",
+      true
+    ],
+    "sourceOrcid": [
+      "bool",
+      true
+    ],
+    "sourceInstitution": [
+      "bool",
+      false
+    ],
+    "maxWorks": [
+      "int",
+      30,
+      5,
+      100
+    ],
+    "maxAuthors": [
+      "int",
+      10,
+      1,
+      30
+    ],
+    "freshnessDays": [
+      "int",
+      14,
+      1,
+      90
+    ],
+    "includeReferences": [
+      "bool",
+      true
+    ],
+    "includeCiting": [
+      "bool",
+      true
+    ],
+    "includeExperts": [
+      "bool",
+      true
+    ],
+    "includeTimeline": [
+      "bool",
+      true
+    ]
+  },
+  "ai": {
+    "providerRef": [
+      "ref",
+      "default"
+    ],
+    "modelRef": [
+      "ref",
+      "default"
+    ],
+    "stream": [
+      "bool",
+      true
+    ],
+    "maxContextKiB": [
+      "int",
+      64,
+      4,
+      1024
+    ],
+    "temperaturePercent": [
+      "int",
+      20,
+      0,
+      100
+    ]
+  },
+  "performance": {
+    "interactiveConcurrency": [
+      "int",
+      1,
+      1,
+      2
+    ],
+    "backgroundConcurrency": [
+      "int",
+      1,
+      1,
+      2
+    ],
+    "queueLimit": [
+      "int",
+      16,
+      1,
+      64
+    ],
+    "timeoutSeconds": [
+      "int",
+      60,
+      5,
+      300
+    ],
+    "backgroundMode": [
+      "enum",
+      "manual",
+      [
+        "paused",
+        "manual",
+        "idle"
+      ]
+    ],
+    "cacheMiB": [
+      "int",
+      256,
+      0,
+      2048
+    ],
+    "cacheDays": [
+      "int",
+      30,
+      1,
+      365
+    ],
+    "diagnostics": [
+      "bool",
+      false
+    ]
+  },
+  "storage": {
+    "keepTaskHistory": [
+      "bool",
+      true
+    ],
+    "historyDays": [
+      "int",
+      365,
+      7,
+      3650
+    ],
+    "autoExportReports": [
+      "bool",
+      false
+    ],
+    "archiveMode": [
+      "enum",
+      "reference",
+      [
+        "reference",
+        "explicit-copy"
+      ]
+    ]
+  },
+  "modules": {
+    "reader": [
+      "bool",
+      true
+    ],
+    "translation": [
+      "bool",
+      true
+    ],
+    "explorer": [
+      "bool",
+      true
+    ],
+    "einstein": [
+      "bool",
+      false
+    ],
+    "workspace": [
+      "bool",
+      false
+    ],
+    "ai": [
+      "bool",
+      false
+    ],
+    "export": [
+      "bool",
+      true
+    ],
+    "history": [
+      "bool",
+      true
+    ]
+  },
+  "privacy": {
+    "previewContext": [
+      "bool",
+      true
+    ],
+    "redactDiagnostics": [
+      "bool",
+      true
+    ],
+    "warnSync": [
+      "bool",
+      true
+    ]
+  }
+};
+function ownRecord(v){return v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype&&Reflect.ownKeys(v).every(k=>typeof k==="string"&&Object.getOwnPropertyDescriptor(v,k)?.enumerable===true&&Object.hasOwn(Object.getOwnPropertyDescriptor(v,k),"value"));}
+function valid(v,r){switch(r[0]){case "bool":return typeof v==="boolean";case "int":return Number.isSafeInteger(v)&&v>=r[2]&&v<=r[3];case "enum":return r[2].includes(v);case "ref":return typeof v==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(v)&&!/\s/.test(v);default:return false;}}
+function defaults(){return Object.fromEntries(Object.entries(rules).map(([s,fields])=>[s,Object.fromEntries(Object.entries(fields).map(([k,r])=>[k,r[1]]))]));}
+function validate(snapshot){if(!ownRecord(snapshot)||Object.keys(snapshot).length!==Object.keys(rules).length)throw Error("invalid settings");const result=defaults();for(const [s,fields] of Object.entries(rules)){if(!Object.hasOwn(snapshot,s)||!ownRecord(snapshot[s])||Object.keys(snapshot[s]).length!==Object.keys(fields).length)throw Error("invalid section");for(const [k,r] of Object.entries(fields)){if(!Object.hasOwn(snapshot[s],k)||!valid(snapshot[s][k],r))throw Error("invalid preference");result[s][k]=snapshot[s][k];}}return result;}
+function resetSection(snapshot,section){const copy=validate(snapshot);if(!Object.hasOwn(rules,section))throw Error("unknown section");copy[section]=defaults()[section];return copy;}
+function exportSettings(snapshot){return {schema:2,kind:"portable-settings",settings:validate(snapshot)};}
+function planImport(bundle){if(!ownRecord(bundle)||Object.keys(bundle).length!==3||!Object.hasOwn(bundle,"schema")||bundle.schema!==2||!Object.hasOwn(bundle,"kind")||bundle.kind!=="portable-settings"||!Object.hasOwn(bundle,"settings"))throw Error("unsupported bundle");const requested=validate(bundle.settings);const candidate=validate(requested);for(const k of ["einstein","workspace","ai"])candidate.modules[k]=false;candidate.translation.selectionMode=candidate.translation.selectionMode==="automatic"?"manual":candidate.translation.selectionMode;candidate.translation.titleMode=candidate.translation.titleMode==="visible"?"manual":candidate.translation.titleMode;candidate.translation.abstractMode=candidate.translation.abstractMode==="on-open"?"manual":candidate.translation.abstractMode;candidate.explorer.mode=candidate.explorer.mode==="on-open"?"manual":candidate.explorer.mode;candidate.performance.backgroundMode="paused";candidate.storage.autoExportReports=false;candidate.performance.diagnostics=false;for(const k of ["previewContext","redactDiagnostics","warnSync"])candidate.privacy[k]=true;return {state:"review-required",requested,candidate,requiresReauthorization:true};}
+function effective(snapshot,policy){const s=validate(snapshot);if(!ownRecord(policy)||Object.keys(policy).length!==3||!["localInference","network","vision"].every(k=>Object.hasOwn(policy,k)&&typeof policy[k]==="boolean"))throw Error("invalid observed policy");return {selectionTranslation:s.modules.translation&&s.modules.ai&&policy.localInference?s.translation.selectionMode:"off",researchExplorer:s.modules.explorer&&policy.network?s.explorer.mode:"off",ocr:s.modules.translation&&s.modules.ai&&s.translation.ocrEnabled&&policy.localInference&&policy.vision};}
+
+// Pure UI/connection candidate plan; trusted observations only. No actual grants or transfer.
+function planEcosystemUI(prefs, observed) {
+ const exact=(o,ks)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype&&Reflect.ownKeys(o).length===ks.length&&ks.every(k=>{const d=Object.getOwnPropertyDescriptor(o,k);return d?.enumerable===true&&Object.hasOwn(d,"value");});
+ const services=["einstein","workspace","llm","mt"];
+ const actions=["translate","research","notes","tasks","send-workspace","ecosystem-status"];
+ const tabs=["translation","research","notes","tasks","connections"];
+ const list=(a,allowed)=>Array.isArray(a)&&a.length<=allowed.length&&Array.from(a).every(x=>allowed.includes(x))&&new Set(a).size===a.length;
+ const bool=v=>typeof v==="boolean";
+ if(!exact(prefs,["connections","display","links"])||!exact(prefs.connections,[...services,"autoDetectLocal","autoReconnect","localOnly"])||Object.values(prefs.connections).some(v=>!bool(v)))throw Error("invalid connections");
+ const d=prefs.display;
+ if(!exact(d,["themeSource","panelDock","panelStartup","titleDisplay","popupMode","toolbar","contextMenu","tabs"])||!["host","ecosystem","local"].includes(d.themeSource)||!["left","right"].includes(d.panelDock)||!["closed","remember"].includes(d.panelStartup)||!["original","secondary","column"].includes(d.titleDisplay)||!["off","manual","automatic"].includes(d.popupMode)||!list(d.toolbar,actions)||!list(d.contextMenu,actions)||!list(d.tabs,tabs))throw Error("invalid display");
+ const linkNames=["project","knowledge","report","task","backup","theme","crossNavigation"];
+ if(!exact(prefs.links,linkNames)||Object.values(prefs.links).some(v=>!bool(v)))throw Error("invalid linkage");
+ if(!exact(observed,[...services,"themeCompatible","networkGrant","workspaceWriteGrant","einsteinBackupGrant","einsteinTaskGrant"])||services.some(k=>!["ready","offline","untrusted","unavailable"].includes(observed[k]))||["themeCompatible","networkGrant","workspaceWriteGrant","einsteinBackupGrant","einsteinTaskGrant"].some(k=>!bool(observed[k])))throw Error("invalid observations");
+ const ready=k=>prefs.connections[k]&&observed[k]==="ready";
+ // ready denotes trusted, already-authorized local service status from future adapter.
+ const availability={translate:ready("mt")||ready("llm"),research:ready("llm")&&!prefs.connections.localOnly&&observed.networkGrant,notes:true,tasks:true,"send-workspace":ready("workspace")&&observed.workspaceWriteGrant,"ecosystem-status":true};
+ const linkCandidates={project:prefs.links.project&&availability["send-workspace"],knowledge:prefs.links.knowledge&&availability["send-workspace"],report:prefs.links.report&&availability["send-workspace"],task:prefs.links.task&&ready("einstein")&&observed.einsteinTaskGrant,backup:prefs.links.backup&&ready("einstein")&&observed.einsteinBackupGrant,theme:prefs.links.theme&&ready("einstein")&&observed.themeCompatible,crossNavigation:prefs.links.crossNavigation&&ready("workspace")};
+ const themeSource=d.themeSource==="ecosystem"&&!linkCandidates.theme?"host":d.themeSource;
+ const translationMode=availability.translate?d.popupMode:"off";
+ const decorate=items=>items.map(id=>({id,available:availability[id]}));
+ return {schema:1,state:"candidate-only",connections:Object.fromEntries(services.map(k=>[k,{enabled:prefs.connections[k],status:observed[k],available:ready(k)}])),display:{themeSource,panelDock:d.panelDock,panelStartup:d.panelStartup,titleDisplay:d.titleDisplay,translationMode,toolbar:decorate(d.toolbar),contextMenu:decorate(d.contextMenu),tabs:[...d.tabs],recoveryEntryRequired:true},linkCandidates,networkDiscoveryCandidate:prefs.connections.autoDetectLocal,autoReconnectCandidate:prefs.connections.autoReconnect,writeAuthorized:false,transferAuthorized:false};
+}
+
+// Integration candidate: single owner for duplicate base settings; no authorization.
+function extensionDefaults(){
+ return {connections:{mt:true,autoDetectLocal:false,autoReconnect:false,localOnly:true},display:{themeSource:"host",panelDock:"right",panelStartup:"closed",titleDisplay:"secondary",toolbar:["translate","notes","ecosystem-status"],contextMenu:["translate","notes","send-workspace"],tabs:["translation","research","notes","tasks","connections"]},links:{project:false,knowledge:false,report:false,task:false,backup:false,theme:false,crossNavigation:false}};
+}
+function integratedSettings(baseSettings,extension,observed){
+ const b=validate(baseSettings);
+ const exact=(o,keys)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype&&Reflect.ownKeys(o).length===keys.length&&keys.every(k=>{const d=Object.getOwnPropertyDescriptor(o,k);return d?.enumerable===true&&Object.hasOwn(d,"value");});
+ const defaults=extensionDefaults();
+ if(!exact(extension,Object.keys(defaults))||!Object.keys(defaults).every(k=>exact(extension[k],Object.keys(defaults[k]))))throw Error("invalid extension");
+ if(!exact(observed,["services","vision","network"])||typeof observed.vision!=="boolean"||typeof observed.network!=="boolean")throw Error("invalid observed policy");
+ const {connections,display,links}=extension;
+ const m=b.modules;
+ const composed={connections:{...connections,einstein:m.einstein,workspace:m.workspace,llm:m.ai},display:{...display,popupMode:b.translation.selectionMode},links};
+ const p=planEcosystemUI(composed,observed.services);
+ const localTranslation=m.translation&&(p.connections.mt.available||p.connections.llm.available);
+ const enabled={translate:localTranslation,research:m.explorer&&p.connections.llm.available&&!connections.localOnly&&observed.network&&observed.services.networkGrant,notes:m.history,tasks:m.history,"send-workspace":p.connections.workspace.available&&observed.services.workspaceWriteGrant,"ecosystem-status":true};
+ const decorate=a=>a.map(x=>({id:x.id,available:enabled[x.id]}));
+ const tabMap={translation:"translate",research:"research",notes:"notes",tasks:"tasks",connections:"ecosystem-status"};
+ return {schema:1,connections:p.connections,display:{...p.display,toolbar:b.reader.toolbar?decorate(p.display.toolbar):[],contextMenu:b.reader.selectionMenu?decorate(p.display.contextMenu):[],tabs:b.reader.sidePanel?p.display.tabs.map(id=>({id,available:enabled[tabMap[id]]})):[],translationMode:localTranslation?b.translation.selectionMode:"off",titleDisplay:localTranslation&&b.translation.titleMode!=="off"?p.display.titleDisplay:"original"},capabilities:{translation:localTranslation,ocr:localTranslation&&m.ai&&p.connections.llm.available&&observed.vision&&b.translation.ocrEnabled,research:enabled.research},linkCandidates:p.linkCandidates,networkDiscoveryCandidate:p.networkDiscoveryCandidate,autoReconnectCandidate:p.autoReconnectCandidate,writeAuthorized:false,transferAuthorized:false};
+}
+
+// Single snapshot candidate; backend must provide actual atomic CAS.
+function createCombinedSettingsStore(adapter){
+ if(!adapter||typeof adapter.read!=="function"||typeof adapter.compareAndSet!=="function")throw Error("invalid adapter");
+ const copy=v=>JSON.parse(JSON.stringify(v));
+ const exact=(o,ks)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype&&Reflect.ownKeys(o).length===ks.length&&ks.every(k=>{const d=Object.getOwnPropertyDescriptor(o,k);return d?.enumerable===true&&Object.hasOwn(d,"value");});
+ const offline={services:{einstein:"offline",workspace:"offline",llm:"offline",mt:"offline",themeCompatible:false,networkGrant:false,workspaceWriteGrant:false,einsteinBackupGrant:false,einsteinTaskGrant:false},vision:false,network:false};
+ function checked(s,minimum=0){
+  if(!exact(s,["revision","base","extension"])||!Number.isSafeInteger(s.revision)||s.revision<minimum)throw Error("invalid snapshot");
+  const base=validate(s.base);
+  integratedSettings(base,s.extension,offline);
+  return {revision:s.revision,base,extension:copy(s.extension)};
+ }
+ function decode(raw){
+  if(raw===null)return {revision:0,base:defaults(),extension:extensionDefaults()};
+  if(typeof raw!=="string"||raw.length>65536)throw Error("invalid stored settings");
+  const p=JSON.parse(raw);
+  if(!exact(p,["schema","snapshot"])||p.schema!==1)throw Error("unsupported stored settings");
+  return checked(p.snapshot,1);
+ }
+ return {
+  load(){return decode(adapter.read());},
+  save(expected,draft){
+   if(!Number.isSafeInteger(expected)||expected<0||expected>=Number.MAX_SAFE_INTEGER)throw Error("invalid revision");
+   const s=checked(draft);
+   if(s.revision!==expected)throw Error("draft revision mismatch");
+   const raw=adapter.read(),current=decode(raw);
+   if(current.revision!==expected)return {state:"conflict",revision:current.revision};
+   s.revision=expected+1;const next=JSON.stringify({schema:1,snapshot:s});
+   let result;try{result=adapter.compareAndSet(raw,next);}catch{return {state:"unknown-outcome"};}
+   if(result===false)return {state:"conflict"};
+   if(result!==true)return {state:"unknown-outcome"};
+   try{if(adapter.read()!==next)return {state:"unknown-outcome"};}catch{return {state:"unknown-outcome"};}
+   return {state:"saved",revision:s.revision};
+  }
+ };
+}
+
+// Connect a trusted mount adapter to the unified settings store. No native registration.
+function attachSettingsController(root,store,mount){
+ if(!root||typeof mount!=="function"||!store||typeof store.load!=="function"||typeof store.save!=="function")throw Error("invalid adapter");
+ let panel=null,disposed=false,blocked=false,activeRevision=null,generation=0;
+ function show(snapshot){
+  const token=++generation;
+  if(panel)panel.dispose();
+  panel=null;blocked=false;activeRevision=snapshot.revision;
+  panel=mount(root,snapshot,(expected,draft)=>{
+   if(disposed||token!==generation||blocked||expected!==activeRevision)return {state:"conflict"};
+   let result;
+   try{result=store.save(expected,draft);}catch{blocked=true;return {state:"unknown-outcome"};}
+   if(result?.state==="saved"&&result.revision===expected+1){activeRevision=result.revision;return result;}
+   blocked=true;
+   return result?.state==="conflict"?{state:"conflict"}:{state:"unknown-outcome"};
+  },explicitDiscard=>{
+   if(disposed||token!==generation)return {state:"stale"};
+   if(explicitDiscard!==true)return {state:"review-required"};
+   const snapshot=store.load();show(snapshot);
+   return {state:"reloaded",revision:activeRevision};
+  });
+ }
+ show(store.load());
+ return {
+  status(){return {disposed,blocked,activeRevision};},
+  reload(explicitDiscard){
+   if(disposed)throw Error("disposed");
+   if(explicitDiscard!==true)return {state:"review-required"};
+   const snapshot=store.load();show(snapshot);
+   return {state:"reloaded",revision:activeRevision};
+  },
+  dispose(){if(disposed)return;disposed=true;blocked=true;panel?.dispose();panel=null;}
+ };
+}
+
+// Standalone DOM candidate. Host supplies validated settings and synchronous save adapter.
+function mountSettingsPanel(root, initial, save, reload) {
+  if (!root || typeof root.replaceChildren !== 'function' || typeof save !== 'function') throw Error('invalid panel adapter');
+  const copy = v => JSON.parse(JSON.stringify(v));
+  let committed = copy(initial), draft = copy(initial), closed = false, blocked = false, confirmReload = false;
+  const panel = root.ownerDocument.createElementNS('http://www.w3.org/1999/xhtml','section');
+  panel.className = 'efz-settings';
+  panel.innerHTML = `<style>
+.efz-settings{font:14px system-ui,sans-serif;color:CanvasText;background:Canvas;max-width:760px;padding:20px;box-sizing:border-box}
+.efz-settings h2{margin:0 0 6px;font-size:20px}.efz-settings p{margin:0 0 16px;line-height:1.5}
+.efz-settings fieldset{border:1px solid GrayText;border-radius:8px;padding:12px;margin:0 0 14px;min-width:0}
+.efz-settings legend{font-weight:600;padding:0 6px}.efz-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;flex-wrap:wrap}
+.efz-settings select,.efz-settings input,.efz-settings button{font:inherit;max-width:100%}.efz-settings button{padding:6px 14px;border-radius:5px;cursor:pointer}
+.efz-settings :focus-visible{outline:2px solid Highlight;outline-offset:3px}.efz-settings footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.efz-settings output{display:block;min-height:1.5em;margin-top:12px}
+@media(max-width:400px){.efz-settings{padding:10px}.efz-settings label{align-items:flex-start}}
+</style><h2>Einstein for Zotero</h2><p>设置预览 · 独立运行，生态连接可选</p>
+<form><fieldset><legend>外观与布局</legend>
+<label>主题<select name="theme"><option value="host">跟随 Zotero</option><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+<label>侧栏位置<select name="dock"><option value="left">左侧</option><option value="right">右侧</option></select></label>
+<label>字体大小 (%)<input name="font" type="number" min="85" max="150" step="1" required="required"/></label>
+</fieldset><fieldset><legend>翻译与连接</legend>
+<label>离线翻译器<input name="mt" type="checkbox"/></label><label>本地 LLM<input name="ai" type="checkbox"/></label>
+<label>Einstein<input name="einstein" type="checkbox"/></label><label>WJ<input name="workspace" type="checkbox"/></label>
+<label>仅本地模式<input name="local" type="checkbox"/></label>
+<label>划线翻译<select name="selection"><option value="off">关闭</option><option value="manual">手动</option><option value="automatic">自动</option></select></label>
+</fieldset><footer><button type="submit">保存</button><button type="button" name="cancel">取消修改</button><button type="button" name="reload" hidden="hidden">重新加载</button></footer><output role="status" aria-live="polite"></output></form>`;
+  const form = panel.querySelector('form'), out = form.querySelector('output');
+  const field = name => form.elements.namedItem(name);
+  const bindings = {theme:['base','appearance','theme'],dock:['extension','display','panelDock'],font:['base','appearance','fontPercent'],mt:['extension','connections','mt'],ai:['base','modules','ai'],einstein:['base','modules','einstein'],workspace:['base','modules','workspace'],local:['extension','connections','localOnly'],selection:['base','translation','selectionMode']};
+  const render = () => {for (const [name,path] of Object.entries(bindings)) {const el=field(name), value=path.reduce((v,k)=>v[k],draft);if(el.type==='checkbox')el.checked=value;else el.value=String(value);}};
+  function changed(e) {
+    const el=e.target, path=bindings[el.name];if(!path||closed)return;
+    const parent=path.slice(0,-1).reduce((v,k)=>v[k],draft);
+    parent[path.at(-1)]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
+    confirmReload=false;
+    out.textContent=blocked?'保存已暂停；草稿仍保留，请重新加载后确认。':'有未保存的修改';
+  }
+  function submit(e) {
+    e.preventDefault();if(closed||blocked||!form.reportValidity())return;
+    try {
+      const result=save(committed.revision,copy(draft));
+      if(result?.state==='saved'&&Number.isSafeInteger(result.revision)&&result.revision===committed.revision+1){draft.revision=result.revision;committed=copy(draft);out.textContent='已保存';}
+      else pauseSave(result?.state==='conflict'?'配置已变化；保留草稿，请重新加载后确认。':'保存结果未确认；草稿已保留。');
+    }catch{pauseSave('保存失败；草稿已保留。');}
+  }
+  function pauseSave(message){blocked=true;confirmReload=false;form.querySelector('[type=submit]').disabled=true;field('cancel').disabled=true;field('reload').hidden=typeof reload!=='function';out.textContent=message;}
+  function requestReload(){if(closed||!blocked||typeof reload!=='function')return;if(!confirmReload){confirmReload=true;out.textContent='再次点击重新加载将丢弃当前草稿，载入已保存设置。';return;}try{const r=reload(true);if(r?.state!=='reloaded'){confirmReload=false;out.textContent='无法重新加载；草稿已保留。';}}catch{confirmReload=false;out.textContent='无法重新加载；草稿已保留。';}}
+  function cancel(){if(closed||blocked)return;draft=copy(committed);render();out.textContent='已取消修改';}
+  form.addEventListener('input',changed);form.addEventListener('submit',submit);field('cancel').addEventListener('click',cancel);field('reload').addEventListener('click',requestReload);
+  render();root.replaceChildren(panel);
+  return {dispose(){if(closed)return;closed=true;form.removeEventListener('input',changed);form.removeEventListener('submit',submit);field('cancel').removeEventListener('click',cancel);field('reload').removeEventListener('click',requestReload);panel.remove();}};
+}
+
+// Host adapter candidate for a single parent-process writer; no actual host execution here.
+function createProfilePreferenceAdapter(prefs){
+ const key="extensions.einstein-for-zotero.dev.settings.snapshot";
+ if(!prefs||!["prefHasUserValue","getPrefType","getStringPref","setStringPref","prefIsLocked"].every(k=>typeof prefs[k]==="function"))throw Error("unsupported preference backend");
+ // nsIPrefBranch constants: PREF_INVALID=0, PREF_STRING=32.
+ const read=()=>{
+  const type=prefs.getPrefType(key),user=prefs.prefHasUserValue(key);
+  if(user===false&&type===0)return null;
+  if(user!==true||type!==32)throw Error("unexpected preference type or default");
+  const raw=prefs.getStringPref(key);
+  if(typeof raw!=="string"||raw.length>65536)throw Error("invalid preference value");
+  return raw;
+ };
+ return Object.freeze({
+  read,
+  compareAndSet(expected,next){
+   if((expected!==null&&(typeof expected!=="string"||expected.length>65536))||typeof next!=="string"||next.length>65536||!next.length)throw Error("invalid preference write");
+   if(prefs.prefIsLocked(key)!==false)throw Error("preference locked");
+   if(read()!==expected)return false;
+   // No await. Requires single parent process, one shared coordinator and no reentrant writers.
+   prefs.setStringPref(key,next);
+   // Acknowledgement is in-process only, not a durable disk flush.
+   if(read()!==next)throw Error("preference changed during save");
+   return true;
+  }
+ });
+}
+
+// Experimental native pane registration; actual Zotero compatibility unverified.
+function nativeSettingsEntry(host,prefs,makeStore,attach,mount){
+ const key="__einsteinForZoteroDevSettings",id="einstein-for-zotero-dev-settings",pluginID="einstein-for-zotero@local.invalid";
+ let phase="idle",accept=false,registered=false,exposed=false,uncertain=false,tail=Promise.resolve(),epoch=0,writing=false;
+ const panels=new Map();
+ const schedule=fn=>{const p=tail.then(fn);tail=p.catch(()=>{});return p;};
+ const state=()=>({phase,accept,registered,uncertain,panels:panels.size});
+ let store,api=null;
+ const makeAPI=token=>Object.freeze({
+  mount(root){
+   if(!accept||epoch!==token||!root||root.id!=="efz-dev-settings-root")throw Error("settings unavailable");
+   if(panels.has(root))return panels.get(root).handle;
+   if(panels.size>=8)throw Error("settings window limit");
+   const controller=attach(root,store,mount);
+   const handle=Object.freeze({dispose(){const item=panels.get(root);if(item?.handle!==handle)return;controller.dispose();panels.delete(root);}});
+   panels.set(root,{controller,handle});return handle;
+  }
+ });
+ return {
+  start(){const requested=epoch;return schedule(async()=>{
+   if(phase!=="idle"||requested!==epoch)return state();
+   if(!host||typeof host.version!=="string"||! /^(9|10)\.0(\.\d+)?(?![\s\S])/.test(host.version)||!host.PreferencePanes||typeof host.PreferencePanes.register!=="function"||typeof host.PreferencePanes.unregister!=="function"||key in host){phase="unsupported";return state();}
+   try{
+    const inner=makeStore(prefs);
+    store={load:()=>inner.load(),save:(revision,draft)=>{if(!accept||requested!==epoch||writing)return {state:"conflict"};writing=true;try{return inner.save(revision,draft);}finally{writing=false;}}};
+    api=makeAPI(requested);
+    Object.defineProperty(host,key,{value:api,configurable:true,writable:false,enumerable:false});exposed=true;
+   }catch{phase="unsupported";return state();}
+   phase="starting";
+   // Permit lazy pane mounting during host refresh; stop invalidates this immediately.
+   accept=requested===epoch;
+   try{
+    const actual=await host.PreferencePanes.register({pluginID,id,src:"settings-pane.xhtml",scripts:["settings-pane.js"],label:"Einstein for Zotero (Dev)"});
+    if(actual!==id)throw Error("unconfirmed pane registration");
+    registered=true;phase="running";accept=requested===epoch;
+   }catch{accept=false;uncertain=true;phase="cleanup-required";}
+   return state();
+  });},
+  stop(){epoch++;accept=false;return schedule(async()=>{
+   let failed=false;
+   for(const {handle} of [...panels.values()])try{handle.dispose();}catch{failed=true;}
+   if(registered){try{await host.PreferencePanes.unregister(id);registered=false;}catch{failed=true;}}
+   if(exposed){try{if(host[key]!==api||!delete host[key])throw Error("namespace changed");exposed=false;}catch{failed=true;}}
+   phase=failed||uncertain?"cleanup-required":"idle";if(phase==="idle")store=null;
+   return state();
+  });},
+  status:state
+ };
+}
+
 // Native candidate, no service connections or library operations.
 function nativeCoreEntry(host,showStatus){
  const pluginID="einstein-for-zotero@local.invalid";
@@ -173,11 +855,13 @@ function nativeCoreEntry(host,showStatus){
   status:state
  };
 }
-var einsteinEntry;
+var einsteinEntry, einsteinSettingsEntry;
 async function startup({id}) {
+ if(id!=='einstein-for-zotero@local.invalid')return;
  if (!einsteinEntry) einsteinEntry=nativeCoreEntry(Zotero,s=>Services.prompt.alert(null,'Einstein for Zotero','Development diagnostics: '+s.phase+'; external services disabled.'));
- await einsteinEntry.start(id);
+ if (!einsteinSettingsEntry) einsteinSettingsEntry=nativeSettingsEntry(Zotero,Services.prefs,p=>createCombinedSettingsStore(createProfilePreferenceAdapter(p)),attachSettingsController,mountSettingsPanel);
+ await Promise.allSettled([einsteinEntry.start(id),einsteinSettingsEntry.start()]);
 }
-async function shutdown(){if(einsteinEntry)await einsteinEntry.stop();}
+async function shutdown(){await Promise.allSettled([einsteinSettingsEntry?.stop(),einsteinEntry?.stop()]);}
 function install(){}
 function uninstall(){}
