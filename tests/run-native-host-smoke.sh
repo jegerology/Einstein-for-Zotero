@@ -21,7 +21,15 @@ cp tests/native-host-smoke-bootstrap.js "$root/harness/bootstrap.js"
 cat > "$root/harness/manifest.json" <<'EOF'
 {"manifest_version":2,"name":"Einstein Native Smoke Harness (CI Only)","version":"0.0.1","applications":{"zotero":{"id":"efz-native-smoke@local.invalid","strict_min_version":"10.0.10","strict_max_version":"10.0.*"}}}
 EOF
-printf '%s\n' "$root/harness" > "$root/profile/extensions/efz-native-smoke@local.invalid"
+# Place a packed test harness in the dedicated profile, not a source-link proxy.
+python3 - "$root/harness" "$root/profile/extensions/efz-native-smoke@local.invalid.xpi" <<'PY'
+import sys, zipfile
+from pathlib import Path
+root=Path(sys.argv[1])
+with zipfile.ZipFile(sys.argv[2],"x",zipfile.ZIP_STORED) as z:
+    for name in ("manifest.json","bootstrap.js"):
+        z.write(root/name,name)
+PY
 cat > "$root/profile/user.js" <<'EOF'
 user_pref("extensions.autoDisableScopes", 0);
 user_pref("extensions.startupScanScopes", 15);
@@ -55,7 +63,22 @@ done
 # Wait for bounded timeout before cleanup to avoid removing a live profile.
 wait "$pid" || true
 if ! test -f "$root/profile/efz-native-result.json"; then
-  tail -n 50 "$root/host.log"
+  echo 'Harness stage:'
+  if test -f "$root/profile/efz-native-result.json.stage"; then cat "$root/profile/efz-native-result.json.stage"; fi
+  echo 'Synthetic profile add-on inventory:'
+  python3 - "$root/profile/extensions.json" <<'PY'
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1])
+if p.is_file():
+    for a in json.loads(p.read_text()).get("addons",[]):
+        if a.get("id") in ("efz-native-smoke@local.invalid","einstein-for-zotero@local.invalid"):
+            print(json.dumps({k:a.get(k) for k in ("id","version","active","userDisabled","appDisabled","softDisabled","visible")}))
+else:
+    print("No extensions.json")
+PY
+  grep -Ei 'EFZ_SMOKE|efz-native-smoke@|einstein-for-zotero@|bootstrap method|Invalid manifest|Error running bootstrap|Error loading|addons.xpi' "$root/host.log" | tail -n 80 || true
+  tail -n 25 "$root/host.log"
   echo 'No native marker; smoke test did not pass.'
   exit 1
 fi
