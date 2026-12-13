@@ -2,11 +2,11 @@ name: Development shell build (isolated)
 on:
   push:
     branches:
-      - integration/z6-selection-translation-ui
+      - integration/z6-research-metadata
 permissions:
   contents: read
 concurrency:
-  group: efz-selection-translation-ui
+  group: efz-research-metadata
   cancel-in-progress: true
 jobs:
   regression:
@@ -37,6 +37,7 @@ jobs:
           node --test ecosystem-contract.test.mjs
           node --test local-translation-archive.test.mjs reconnect-gate.test.mjs canonical-connection.test.mjs
           node --test selection-translation-ui.test.mjs
+          node --test research-evidence.test.mjs research-explorer.test.mjs crossref-reference.test.mjs
           python3 -m unittest -v test_build_dev_xpi
       - name: Build both isolated test targets
         shell: bash
