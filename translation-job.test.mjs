@@ -40,10 +40,10 @@ test('unknown transport outcome is not retried or switched',async()=>{
  let calls=0;const j=createTranslationJob(options({execute:async()=>{calls++;throw Error('synthetic timeout');}}));assert.equal((await j.step()).phase,'unknown-outcome');j.resume(true);j.cancel();await j.step();assert.equal(calls,1);assert.equal(j.snapshot().rows[0].state,'unknown-outcome');assert.equal(replayTaskJournal(j.snapshot().journal).tasks[0].recovery,'reconcile-before-retry');
 });
 test('cancel during active work preserves late result as held, no more sends',async()=>{
- let release,calls=0;const j=createTranslationJob(options({execute:()=>{calls++;return new Promise(r=>release=r);}}));const p=j.step();j.cancel();release({state:'completed',text:'译文'});assert.equal((await p).phase,'cancelled');assert.equal(j.snapshot().rows[0].state,'held-review');assert.equal(j.snapshot().rows[0].translation,'译文');await j.step();assert.equal(calls,1);
+ let release,calls=0;const j=createTranslationJob(options({execute:()=>{calls++;return new Promise(r=>release=r);}}));const p=j.step();j.cancel();j.pause();release({state:'completed',text:'译文'});assert.equal((await p).phase,'cancelled');assert.equal(j.snapshot().rows[0].state,'held-review');assert.equal(j.snapshot().rows[0].translation,'译文');await j.step();assert.equal(calls,1);
 });
 test('revocation while in flight suppresses normal result, preserves held review',async()=>{
- let allowed=true,release;const j=createTranslationJob(options({authorize:()=>allowed,execute:()=>new Promise(r=>release=r)}));const p=j.step();allowed=false;release({state:'completed',text:'译文'});assert.equal((await p).phase,'review-required');assert.equal(j.snapshot().rows[0].state,'held-review');assert.equal(j.resume(true).phase,'review-required');
+ let allowed=true,release;const j=createTranslationJob(options({authorize:()=>allowed,execute:()=>new Promise(r=>release=r)}));const p=j.step();allowed=false;release({state:'completed',text:'译文'});assert.equal((await p).phase,'review-required');assert.equal(j.snapshot().rows[0].state,'held-review');assert.equal(j.resume(true).phase,'review-required');allowed=true;assert.equal(j.resume(true).phase,'review-required');assert.equal(j.reviewHeld(false).held,1);assert.equal(j.reviewHeld(true).held,0);assert.equal(j.resume(true).phase,'ready');
 });
 test('bounded scope/revision cache reused only for authorized matching job',async()=>{
  const cache=createTranslationCache({now:()=>1000});let calls=0;const execute=async()=>{calls++;return {state:'completed',text:'译文'};};
