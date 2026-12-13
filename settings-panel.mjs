@@ -1,11 +1,15 @@
 // Standalone DOM candidate. Host supplies validated settings and synchronous save adapter.
 export function mountSettingsPanel(root, initial, save, reload) {
   if (!root || typeof root.replaceChildren !== 'function' || typeof save !== 'function') throw Error('invalid panel adapter');
+  const stage = value => root.setAttribute('data-efz-panel-stage',value);
+  stage('copy-settings');
   const copy = v => JSON.parse(JSON.stringify(v));
   let committed = copy(initial), draft = copy(initial), closed = false, blocked = false, confirmReload = false;
+  stage('create-panel');
   const panel = root.ownerDocument.createElementNS('http://www.w3.org/1999/xhtml','section');
   panel.className = 'efz-settings';
-  panel.innerHTML = `<style>
+  stage('parse-static-html');
+  const markup = `<style>
 .efz-settings{font:14px system-ui,sans-serif;color:CanvasText;background:Canvas;max-width:760px;padding:20px;box-sizing:border-box}
 .efz-settings h2{margin:0 0 6px;font-size:20px}.efz-settings p{margin:0 0 16px;line-height:1.5}
 .efz-settings fieldset{border:1px solid GrayText;border-radius:8px;padding:12px;margin:0 0 14px;min-width:0}
@@ -34,7 +38,16 @@ export function mountSettingsPanel(root, initial, save, reload) {
 <label>PubMed（待接入）<input name="pubmed" type="checkbox"/></label>
 <label>ORCID（待接入）<input name="orcid" type="checkbox"/></label>
 </fieldset><footer><button type="submit">保存</button><button type="button" name="cancel">取消修改</button><button type="button" name="reload" hidden="hidden">重新加载</button></footer><output role="status" aria-live="polite"></output></form>`;
-  const form = panel.querySelector('form'), out = form.querySelector('output');
+  // Parse only bundled constant markup as HTML, not a XUL/XML innerHTML fragment.
+  const doc=root.ownerDocument;
+  const parser=new doc.defaultView.DOMParser();
+  const html=parser.parseFromString(markup,'text/html');
+  for(const node of [...html.head.childNodes,...html.body.childNodes])panel.appendChild(doc.importNode(node,true));
+  stage('resolve-controls');
+  const form = panel.querySelector('form');
+  if(!form||typeof form.elements?.namedItem!=='function')throw Error('missing HTML form');
+  const out = form.querySelector('output');
+  if(!out)throw Error('missing status control');
   const field = name => form.elements.namedItem(name);
   const bindings = {theme:['base','appearance','theme'],dock:['extension','display','panelDock'],font:['base','appearance','fontPercent'],mt:['extension','connections','mt'],ai:['base','modules','ai'],einstein:['base','modules','einstein'],workspace:['base','modules','workspace'],local:['extension','connections','localOnly'],selection:['base','translation','selectionMode'],detect:['extension','connections','autoDetectLocal'],reconnect:['extension','connections','autoReconnect'],translationModule:['base','modules','translation'],explorerModule:['base','modules','explorer'],explorerMode:['base','explorer','mode'],crossref:['base','explorer','sourceCrossref'],openalex:['base','explorer','sourceOpenAlex'],pubmed:['base','explorer','sourcePubmed'],orcid:['base','explorer','sourceOrcid']};
   const render = () => {for (const [name,path] of Object.entries(bindings)) {const el=field(name), value=path.reduce((v,k)=>v[k],draft);if(el.type==='checkbox')el.checked=value;else el.value=String(value);}};
@@ -57,6 +70,10 @@ export function mountSettingsPanel(root, initial, save, reload) {
   function requestReload(){if(closed||!blocked||typeof reload!=='function')return;if(!confirmReload){confirmReload=true;out.textContent='再次点击重新加载将丢弃当前草稿，载入已保存设置。';return;}try{const r=reload(true);if(r?.state!=='reloaded'){confirmReload=false;out.textContent='无法重新加载；草稿已保留。';}}catch{confirmReload=false;out.textContent='无法重新加载；草稿已保留。';}}
   function cancel(){if(closed||blocked)return;draft=copy(committed);render();out.textContent='已取消修改';}
   form.addEventListener('input',changed);form.addEventListener('submit',submit);field('cancel').addEventListener('click',cancel);field('reload').addEventListener('click',requestReload);
-  render();root.replaceChildren(panel);
+  stage('render-controls');
+  render();
+  stage('insert-panel');
+  root.replaceChildren(panel);
+  stage('ready');
   return {dispose(){if(closed)return;closed=true;form.removeEventListener('input',changed);form.removeEventListener('submit',submit);field('cancel').removeEventListener('click',cancel);field('reload').removeEventListener('click',requestReload);panel.remove();}};
 }
